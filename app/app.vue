@@ -15,24 +15,11 @@
 // ever picks an entry of the fixed list (shared/utils/pages.ts); nothing of it is written out.
 //
 // All of it is public and none of it comes from the family's data: page names and the surname.
+// useSuiteCard (base layer) writes the tags.
 const route = useRoute()
-const origin = useRequestURL().origin
 
-const card = computed(() => pageCard(pageFor(route.path === '/unlock' ? safeNext(route.query.next) : route.path)))
+useSuiteCard(() => pageCard(pageFor(route.path === '/unlock' ? safeNext(route.query.next) : route.path)))
 
-useSeoMeta({
-  title: () => card.value.title,
-  description: () => card.value.description,
-  robots: 'noindex, nofollow',
-  ogType: 'website',
-  ogSiteName: 'family.klonow.ski',
-  ogTitle: () => card.value.title,
-  ogDescription: () => card.value.description,
-  ogImage: () => origin + card.value.image,
-  ogImageType: 'image/png',
-  ogImageWidth: CARD_WIDTH,
-  ogImageHeight: CARD_HEIGHT,
-  ogImageAlt: () => card.value.alt,
-  twitterCard: 'summary_large_image'
-})
+// A card is not a listing: no crawler is to index even the page that asks for the PIN.
+useSeoMeta({ robots: 'noindex, nofollow' })
 </script>

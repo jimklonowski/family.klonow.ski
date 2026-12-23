@@ -8,13 +8,14 @@
 //
 //   pnpm og          after a change to the page list, to these scripts or to the theme
 //
-// The frame, the colors and the type come from scripts/suite-card.mjs, which knows nothing of
-// this app. What is this app's own is here: the fan, the serif (the PDF's Crimson Pro), and the
-// family lines' colors from app/assets/css/main.css.
+// The frame, the colors and the type are the suite's, from the base layer
+// (`@klonowski/base/card`; it needs this app's `fontkit` and `sharp`). What is this app's own is
+// here: the fan, the serif (the PDF's Crimson Pro), and the family lines' colors from
+// app/assets/css/main.css.
 import { mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs'
+import { CARD_LEFT, cssColors, fitSize, mix, openFont, setText, suiteCard, suiteColors, writeCard } from '@klonowski/base/card'
 import { FAN_RINGS, FAN_SWEEP, fanSector } from '../app/utils/fan.ts'
-import { CARD_HEIGHT, CARD_WIDTH, SITE_NAME, SITE_PAGES } from '../shared/utils/pages.ts'
-import { CARD_LEFT, cssColors, fitSize, mix, openFont, setText, suiteCard, suiteColors, writeCard } from './suite-card.mjs'
+import { SITE_NAME, SITE_PAGES } from '../shared/utils/pages.ts'
 
 const here = path => new URL(`../${path}`, import.meta.url)
 const read = path => readFileSync(here(path), 'utf8')
@@ -69,7 +70,7 @@ function card(page) {
     // The serif's capitals start a little inside their box: pulled left to stand on the edge.
     + setText(SERIF, page.label, { x: CARD_LEFT - 3, y: 350, size: fitSize(SERIF, page.label, 104, COLUMN), fill: color('hi') })
     + setText(ITALIC, SITE_NAME, { x: CARD_LEFT, y: 412, size: 42, fill: color('dim') })
-  return suiteCard({ width: CARD_WIDTH, height: CARD_HEIGHT, name: 'family', color, foot: 'Family only \u00B7 opens with the PIN', body })
+  return suiteCard({ name: 'family', color, foot: 'Family only \u00B7 opens with the PIN', body })
 }
 
 const out = here('public/og/')

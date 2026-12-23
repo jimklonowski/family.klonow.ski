@@ -14,10 +14,6 @@ export const SITE_NAME = 'The Klonowski family'
 /** What every description ends with, so a relative who gets the link knows what it will ask. */
 const FAMILY_ONLY = 'Family only: opens with the PIN.'
 
-/** The pictures' size, the one every messaging app asks for. */
-export const CARD_WIDTH = 1200
-export const CARD_HEIGHT = 630
-
 export interface SitePage {
   /** The page's route. */
   path: string
@@ -58,7 +54,7 @@ export function pageFor(path: string): SitePage {
   return SITE_PAGES.find(p => p.path === bare) ?? HOME
 }
 
-/** The title and description of a link to this page. */
+/** What a link to this page shows: the shape the base layer's useSuiteCard() takes. */
 export function pageCard(page: SitePage): { title: string, description: string, image: string, alt: string } {
   return {
     title: page === HOME ? SITE_NAME : `${page.label} \u00B7 ${SITE_NAME}`,

@@ -3,8 +3,9 @@
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { test } from 'node:test'
+import { CARD_HEIGHT, CARD_WIDTH } from '@klonowski/base/card'
 import { isOpenPath } from '../shared/utils/access.ts'
-import { CARD_HEIGHT, CARD_WIDTH, SITE_NAME, SITE_PAGES, cardImagePath, pageCard, pageFor } from '../shared/utils/pages.ts'
+import { SITE_NAME, SITE_PAGES, cardImagePath, pageCard, pageFor } from '../shared/utils/pages.ts'
 import { safeNext } from '../shared/utils/pin.ts'
 
 test('every page of the site is in the list, and nothing else is', () => {

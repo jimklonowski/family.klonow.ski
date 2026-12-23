@@ -47,8 +47,10 @@ read from the family's data, and a test holds it to the pages that exist.
 The pictures are `public/og/<page>.png`, 1200 by 630, drawn by `pnpm og` (`scripts/make-og.mjs`)
 and committed. Each is the page's name beside a fan chart that is nobody's: every wedge filled,
 in the four line colors. Run `pnpm og` after a change to the page list; the tests fail while a
-page has no picture. `scripts/suite-card.mjs` is the half of it that is not about this app (the
-theme's colors, the frame, the type), written to move to the base layer.
+page has no picture. The frame, the theme's colors and the type are the base layer's
+(`@klonowski/base/card`, which is why `fontkit` and `sharp` are dev dependencies here), and so
+are the tags (`useSuiteCard`). Run `pnpm og` after a layer release that changes the rose theme
+as well: the pictures do not follow it by themselves.
 
 `robots.txt` and the `noindex` tags stay as they are: a card is not a listing. A preview fetched
 by a crawler that obeys `robots.txt` shows no card.
