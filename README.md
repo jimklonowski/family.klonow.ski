@@ -1,7 +1,8 @@
 # family.klonow.ski
 
 The family tree: a fan chart you can walk, with the documents behind it, a timeline, a map of
-places and a written summary. A Nuxt app on Cloudflare Workers, built on the suite's shared layer,
+places, a written summary and the list of research tasks still to do. A Nuxt app on Cloudflare
+Workers, built on the suite's shared layer,
 [`@klonowski/base`](https://github.com/jimklonowski/base.klonow.ski), in its `rose` accent.
 
 It is for the family only. The whole site sits behind a PIN, and nothing about the family is in
@@ -43,6 +44,10 @@ people, the stories and the document images. Its own build writes `site/out/fami
 ```sh
 cd ../klonowski-genealogy && node site/build.mjs
 ```
+
+The same build puts the research tasks in that file (`research`, from `site/research-tasks.mjs`
+there) for the Tasks page, and writes them as `research-tasks.md` for whoever keeps the folder. A
+task leaves both once its file is saved under `evidence/`.
 
 Then, from here, upload the data and the images it names:
 

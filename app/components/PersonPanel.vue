@@ -232,6 +232,15 @@
           </h3>
           <WantedList :items="wanted" />
         </template>
+        <!-- A button and not a link: on a phone this panel covers the page it would go to. -->
+        <button
+          v-if="tasks.length"
+          type="button"
+          class="tui-btn mt-5"
+          @click="showTasks()"
+        >
+          {{ tasks.length === 1 ? 'See the research task' : `See the ${tasks.length} research tasks` }}
+        </button>
       </template>
     </div>
   </aside>
@@ -253,6 +262,14 @@ const tab = computed(() => ui.personTab.value)
 const documents = computed(() => family.value.artifacts.filter(a => a.people.includes(p.value.id)))
 const events = computed(() => family.value.events.filter(e => e.people.includes(p.value.id)))
 const wanted = computed(() => family.value.wanted.filter(w => w.people.includes(p.value.id)))
+const tasks = computed(() => tasksShown(family.value, { person: p.value.id }))
+
+/** The Tasks page with only this person's tasks, and this panel out of its way. */
+async function showTasks() {
+  const id = p.value.id
+  ui.closePerson()
+  await navigateTo({ path: '/tasks', query: { for: id } })
+}
 
 const tabs = computed<{ label: string, value: PersonTab, count?: number }[]>(() => (p.value.living
   ? [{ label: 'Story', value: 'story' }, { label: 'Family', value: 'family' }]

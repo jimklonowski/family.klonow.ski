@@ -91,7 +91,13 @@
         <NuxtLink
           to="/artifacts"
           class="text-accent underline underline-offset-2"
-        >Artifacts</NuxtLink>.
+        >Artifacts</NuxtLink><template v-if="family.research">
+          and
+          <NuxtLink
+            to="/tasks"
+            class="text-accent underline underline-offset-2"
+          >Tasks</NuxtLink>
+        </template>.
       </p>
     </article>
   </UContainer>

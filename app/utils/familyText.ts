@@ -2,14 +2,16 @@
 
 export const LINE_IDS: readonly LineId[] = ['klonowski', 'ott', 'anderson', 'perkio']
 
-/** A piece of a paragraph: plain text, **bold**, *emphasis*, or a [[A-4|person link]]. */
+/** A piece of a paragraph: plain text, **bold**, *emphasis*, `code` (something to type, or a file
+ *  name), or a [[A-4|person link]]. */
 export interface RichSegment {
   text: string
-  kind: 'text' | 'bold' | 'em' | 'person'
+  kind: 'text' | 'bold' | 'em' | 'code' | 'person'
   person?: PersonId
 }
 
-const MARKUP = /\[\[(A-\d+)\|([^\]]+)\]\]|\*\*([^*]+)\*\*|\*([^*]+)\*/g
+// `code` comes first: a search term such as `Klonowsk*` holds an asterisk that is not emphasis.
+const MARKUP = /`([^`]+)`|\[\[(A-\d+)\|([^\]]+)\]\]|\*\*([^*]+)\*\*|\*([^*]+)\*/g
 
 /** One paragraph of the research folder's prose, split into segments. A link to someone who is
  *  not in the tree comes out as plain text. */
@@ -18,11 +20,12 @@ export function richSegments(text: string, people: Record<string, Person>): Rich
   let last = 0
   for (const m of text.matchAll(MARKUP)) {
     if (m.index > last) out.push({ kind: 'text', text: text.slice(last, m.index) })
-    if (m[1] && m[2]) {
-      out.push(people[m[1]] ? { kind: 'person', text: m[2], person: m[1] as PersonId } : { kind: 'text', text: m[2] })
+    if (m[1]) out.push({ kind: 'code', text: m[1] })
+    else if (m[2] && m[3]) {
+      out.push(people[m[2]] ? { kind: 'person', text: m[3], person: m[2] as PersonId } : { kind: 'text', text: m[3] })
     }
-    else if (m[3]) out.push({ kind: 'bold', text: m[3] })
-    else if (m[4]) out.push({ kind: 'em', text: m[4] })
+    else if (m[4]) out.push({ kind: 'bold', text: m[4] })
+    else if (m[5]) out.push({ kind: 'em', text: m[5] })
     last = m.index + m[0].length
   }
   if (last < text.length) out.push({ kind: 'text', text: text.slice(last) })

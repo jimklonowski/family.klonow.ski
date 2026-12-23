@@ -138,6 +138,88 @@ export interface SummaryChapter {
   list?: string[]
 }
 
+/** One place to look for a task's record: a link, and the same search in words. */
+export interface TaskSearch {
+  label: string
+  url: string
+  /** What to type if the link opens an empty form. `code` marks each value. */
+  type: string
+  note: string
+}
+
+/** A file a task asks for, under `evidence/<folder>/` in the research folder. */
+export interface TaskFile {
+  folder: string
+  file: string
+  /** Already saved: the task stays open for its other files. */
+  have: boolean
+}
+
+/** One record to find by hand: where to search, what to read on the page, what to save. */
+export interface ResearchTask {
+  id: string
+  /** The id of one of `Research.groups`. */
+  group: string
+  title: string
+  /** What finding it would open; empty for a task that only fills in detail. */
+  opens: string
+  line: LineId | null
+  people: PersonId[]
+  go: TaskSearch[]
+  look: string
+  files: TaskFile[]
+}
+
+/** How far back one branch goes today, and what would take it further. */
+export interface ResearchLine {
+  name: string
+  back: string
+  record: string
+  reach: string
+  line: LineId
+}
+
+/** A way forward that is not a search: a letter, a membership, a DNA test. */
+export interface ResearchSection {
+  id: string
+  title: string
+  intro: string
+  items: { text: string, steps: string[] }[]
+}
+
+/** Questions for one side of the family, grouped by who they are about. */
+export interface QuestionBranch {
+  title: string
+  who: string
+  groups: {
+    about: string
+    /** `key`: a question the tree is stuck on. */
+    ask: { text: string, key: boolean }[]
+  }[]
+}
+
+/**
+ * The research tasks, as the research folder's site/research-tasks.mjs writes them. Prose here
+ * also uses `code` for something to type or a file name.
+ */
+export interface Research {
+  intro: string
+  howTo: string[]
+  tips: string[]
+  lines: ResearchLine[]
+  /** The lists the tasks come in, in order. `numbered`: its tasks are in order of importance. */
+  groups: { id: string, title: string, note: string, numbered: boolean }[]
+  /** The tasks still open, in the order that grows the tree fastest. */
+  tasks: ResearchTask[]
+  /** How many tasks have been done and dropped from the list. */
+  found: number
+  sections: ResearchSection[]
+  /** How to ask the family's questions. */
+  asking: string[]
+  questions: QuestionBranch[]
+  keepsakes: { title: string, items: string[] }
+}
+
 /**
  * Someone the tree can be read as starting from. A brother and his sisters have the same
  * ancestors, so the research folder's build writes the data once, for the first of them, and for
@@ -174,6 +256,8 @@ export interface Family {
   dna: DnaComparison
   summary: SummaryChapter[]
   statusLabels: Record<PersonStatus, string>
+  /** The Tasks page. Absent from data built before the research folder wrote it. */
+  research?: Research
   /** Who the tree can start from, when there is more than one; the first is the data as written. */
   siblings?: Sibling[]
   /** The world map's land outlines, as SVG path data in the same units as a place's px/py. */

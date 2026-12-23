@@ -47,6 +47,13 @@
       />
       <p class="read mt-2 max-w-3xl text-dim">
         {{ family.wanted.length }} records that would fill the library and settle the open questions. Each says where it is and what to call the file; once saved in the research folder, it appears above.
+        <template v-if="family.research">
+          How to find each one, step by step, is under
+          <NuxtLink
+            to="/tasks"
+            class="text-accent underline underline-offset-2"
+          >Tasks</NuxtLink>.
+        </template>
       </p>
       <TuiTabs
         v-model="by"

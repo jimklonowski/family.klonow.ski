@@ -57,6 +57,38 @@ export function exampleFamily() {
       { id: 'next', title: 'Next', text: 'In order:', after: '', line: 'klonowski', list: ['**A baptism.** It names the parents.'] }
     ],
     statusLabels: { living: 'Living', complete: 'Well documented', partial: 'Documented, with gaps', low_confidence: 'Unproven', open: 'Not yet researched', cold: 'Trail ends here' },
+    research: {
+      intro: 'In order of what each opens.',
+      howTo: ['Use the link.', 'Save it as **JPG**, named as under `Save as`.'],
+      tips: ['`*` stands for any letters, so `Exampl*` finds Example.'],
+      lines: [{ name: 'Example (Elsewhere)', back: 'Otto, born 1900', record: 'His baptism', reach: 'The 1700s.', line: 'klonowski' }],
+      groups: [{ id: 'start', title: 'Start here', note: '', numbered: true }, { id: 'more', title: 'The rest', note: 'These fill in detail.', numbered: false }],
+      tasks: [
+        {
+          id: 'a4-1900-baptism', group: 'start', title: 'Otto\'s baptism, 1900', opens: 'His parents.', line: 'klonowski', people: ['A-4'],
+          go: [{ label: 'An archive', url: 'https://archive.example/search?q=Otto', type: 'First name `Otto`, Last name `Exampl*`', note: '' }],
+          look: 'Both parents\' names.', files: [{ folder: 'papers', file: 'A4-1900-baptism.jpg', have: false }]
+        },
+        {
+          id: 'a4-a5-1924-marriage', group: 'start', title: 'Otto and Ida\'s marriage', opens: 'Her parents.', line: 'klonowski', people: ['A-4', 'A-5'],
+          go: [{ label: 'An index', url: 'https://index.example/', type: '', note: 'Indexed under another spelling.' }],
+          look: 'The date.', files: [{ folder: 'papers', file: 'A4-A5-1924-marriage.jpg', have: true }, { folder: 'papers', file: 'A4-A5-1924-marriage-p2.jpg', have: false }]
+        },
+        {
+          id: 'a-list-of-graves', group: 'more', title: 'A list of graves', opens: '', line: null, people: [],
+          go: [{ label: 'A cemetery', url: 'https://graves.example/', type: 'Last name `Sample`', note: '' }], look: 'Who shares the lot.', files: []
+        },
+        {
+          id: 'a7-1930-census', group: 'more', title: 'Aino in a census', opens: '', line: 'perkio', people: ['A-7'],
+          go: [{ label: 'A census', url: 'https://census.example/', type: '', note: '' }], look: 'Her age.', files: [{ folder: 'census', file: 'A7-1930-census.jpg', have: false }]
+        }
+      ],
+      found: 2,
+      sections: [{ id: 'letters', title: 'By letter', intro: '', items: [{ text: '**A clerk.** One certificate. Save as `evidence/papers/A6-death.jpg`.', steps: [] }, { text: '**A test.** Three things:', steps: ['The list.', 'The file.'] }] }],
+      asking: ['Let people wander.'],
+      questions: [{ title: 'Questions for one side', who: 'The oldest of them.', groups: [{ about: 'Otto and Ida', ask: [{ text: 'Where was Otto from?', key: true }, { text: 'Was there a brother?', key: false }] }] }],
+      keepsakes: { title: 'Photographs and papers', items: ['**Photographs.** Front and back.'] }
+    },
     map: { paths: ['M80,100L120,100L120,140L80,140Z', 'M190,95L215,95L215,118L190,118Z', 'M300,10L310,10L310,20Z'] }
   }
 

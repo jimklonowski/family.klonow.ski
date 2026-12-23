@@ -1,16 +1,19 @@
-// The research folder's prose: blank-line paragraphs with **bold**, *emphasis* and
+// The research folder's prose: blank-line paragraphs with **bold**, *emphasis*, `code` and
 // [[A-4|Leonard]] links that open a person. Built as elements, never as an HTML string.
 //
 // A render function and not a template on purpose: a template would put whitespace between the
 // pieces of a sentence (a name's link and the "'s" after it), and a formatter could add more.
 import type { VNodeChild } from 'vue'
+import CopyCode from './CopyCode.vue'
 
 export default defineComponent({
   name: 'FamilyRich',
   props: {
     text: { type: String, default: '' },
     /** One run of text inside the caller's own element, instead of <p> paragraphs. */
-    inline: { type: Boolean, default: false }
+    inline: { type: Boolean, default: false },
+    /** `code` is something to type or a file name: each becomes a button that copies it. */
+    copy: { type: Boolean, default: false }
   },
   setup(props) {
     const family = useLoadedFamily()
@@ -35,6 +38,7 @@ export default defineComponent({
       }
       if (s.kind === 'bold') return h('strong', { class: 'font-semibold text-hi' }, s.text)
       if (s.kind === 'em') return h('em', s.text)
+      if (s.kind === 'code') return props.copy ? h(CopyCode, { text: s.text }) : h('code', { class: 'font-mono text-small text-hi' }, s.text)
       return s.text
     }
 

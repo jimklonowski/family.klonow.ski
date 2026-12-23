@@ -40,14 +40,15 @@
 </template>
 
 <script setup lang="ts">
-// Every page but /unlock: the suite's header with the five sections, the person search and the
+// Every page but /unlock: the suite's header with the six sections, the person search and the
 // download button, the person panel beside (or over) the page, and the document viewer.
 const NAV = [
   { label: 'Tree', to: '/' },
   { label: 'Artifacts', to: '/artifacts' },
   { label: 'Timeline', to: '/timeline' },
   { label: 'Places', to: '/places' },
-  { label: 'Summary', to: '/summary' }
+  { label: 'Summary', to: '/summary' },
+  { label: 'Tasks', to: '/tasks' }
 ]
 
 const { data: family, error, refresh } = useFamily()
