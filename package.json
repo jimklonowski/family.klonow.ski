@@ -1,6 +1,6 @@
 {
   "name": "family-klonow-ski",
-  "version": "2026.12.22b",
+  "version": "2026.12.23",
   "description": "family.klonow.ski: the family tree, its documents, timeline and places, behind a family PIN.",
   "author": "Jim Klonowski <jim@jimklonowski.com>",
   "private": true,
@@ -24,7 +24,7 @@
   },
   "dependencies": {
     "@expo-google-fonts/crimson-pro": "^0.4.2",
-    "@klonowski/base": "github:jimklonowski/base.klonow.ski#2026.12.22b",
+    "@klonowski/base": "github:jimklonowski/base.klonow.ski#2026.12.23",
     "@nuxt/ui": "^4.13.3",
     "nuxt": "4.7.1",
     "pdfmake": "^0.3.16",
