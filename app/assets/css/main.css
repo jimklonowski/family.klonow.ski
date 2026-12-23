@@ -1,0 +1,79 @@
+/* Every suite app's stylesheet starts with these three lines, in this order: the theme's tokens
+   are Tailwind `@theme` declarations, and those only make utilities in the stylesheet that
+   imports Tailwind. Anything of this app's own goes below them. */
+@import "tailwindcss";
+@import "@nuxt/ui";
+@import "@klonowski/base/theme.css";
+
+@theme {
+  /* The one thing this app does differently from the rest of the suite: names, headings and prose
+     are set in a serif, so the pages read like a family history and not a terminal. The chrome
+     (header, labels, dates, badges, buttons) stays in the suite's mono. System serifs only: no
+     font file to load. */
+  --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+
+  /* Reading sizes for the serif. A serif at the mono's 13px is too small to read at length; these
+     follow the reader's text size like the rest of the ramp. */
+  --text-read-sm: calc(14.5px * var(--type-scale));
+  --text-read: calc(16.5px * var(--type-scale));
+  --text-read-lg: calc(18px * var(--type-scale));
+
+  /* The four family lines, one per grandparent. Series identity, like a chart's line colors:
+     they do not move with the accent or the mode. `plum` and `grey` are only for the DNA bars. */
+  --color-kin-klonowski: #b5523a;
+  --color-kin-ott: #c28a2a;
+  --color-kin-anderson: #4c6f94;
+  --color-kin-perkio: #4b7d5e;
+  --color-kin-plum: #8b5c86;
+  --color-kin-grey: #9a8f80;
+}
+
+@layer components {
+  /* `--c` is "this thing's family line". Anything inside a .kin-* element can tint itself with it;
+     with no line (the person the tree starts from, his parents) it is the page's neutral. */
+  .kin-klonowski { --c: var(--color-kin-klonowski); }
+  .kin-ott { --c: var(--color-kin-ott); }
+  .kin-anderson { --c: var(--color-kin-anderson); }
+  .kin-perkio { --c: var(--color-kin-perkio); }
+  .kin-plum { --c: var(--color-kin-plum); }
+  .kin-grey { --c: var(--color-kin-grey); }
+  .kin-root, .kin-null { --c: var(--color-muted); }
+
+  /* A swatch, dot or rule in the line's color; and the tinted face behind a monogram. */
+  .kin-bg { background-color: var(--c, var(--color-muted)); }
+  .kin-tint { background-color: color-mix(in oklab, var(--c, var(--color-muted)) 42%, var(--color-bg)); }
+  .kin-border { border-color: color-mix(in oklab, var(--c, var(--color-muted)) 70%, var(--color-bg)); }
+
+  /* Serif reading text: paragraphs of a story, a caption, a chapter. */
+  .read {
+    font-family: var(--font-serif);
+    font-size: var(--text-read);
+    line-height: 1.58;
+    color: var(--color-body);
+  }
+  .read p + p { margin-top: 0.8em; }
+  .read-sm { font-size: var(--text-read-sm); line-height: 1.5; }
+  .read-lg { font-size: var(--text-read-lg); line-height: 1.62; }
+
+  /* A person's name inside prose: opens their panel. Reads as text, not as a button. */
+  .plink {
+    text-decoration: underline;
+    text-decoration-color: var(--color-muted);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+  .plink:hover, .plink:focus-visible { color: var(--color-accent); text-decoration-color: var(--color-accent); }
+
+  /* An svg the reader drags and zooms (the fan, the map): usePanZoom drives its viewBox. */
+  .panzoom {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    cursor: grab;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .panzoom.dragging { cursor: grabbing; }
+}

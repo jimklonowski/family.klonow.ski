@@ -1,0 +1,121 @@
+<template>
+  <UModal
+    v-model:open="open"
+    fullscreen
+    :title="a?.title ?? 'Document'"
+    :description="a ? `${a.kind}${a.year ? ` · ${a.year}` : ''}` : ''"
+    :ui="{ content: 'bg-pupil' }"
+  >
+    <template #content>
+      <div
+        v-if="a"
+        class="grid size-full grid-rows-[58%_42%] md:grid-cols-[1fr_24rem] md:grid-rows-1"
+        :class="kinClass(a.line)"
+      >
+        <!-- Click the picture to see it at its full size, and scroll around it. -->
+        <div
+          class="min-h-0 overflow-auto bg-pupil"
+          :class="zoomed ? 'cursor-zoom-out' : 'grid cursor-zoom-in place-items-center'"
+          @click="zoomed = !zoomed"
+        >
+          <img
+            :key="a.src"
+            :src="artifactSrc(a)"
+            :alt="a.title"
+            :class="zoomed ? 'max-w-none' : 'max-h-full max-w-full object-contain'"
+          >
+        </div>
+
+        <aside class="relative min-h-0 overflow-y-auto border-line bg-raised px-5 pt-5 pb-8 max-md:border-t md:border-l">
+          <UButton
+            icon="i-lucide-x"
+            color="neutral"
+            variant="ghost"
+            class="absolute top-3 right-3"
+            aria-label="Close"
+            @click="open = false"
+          />
+          <p class="tui-label pr-8">
+            {{ a.kind }}<template v-if="a.year">
+              · {{ a.year }}
+            </template>
+          </p>
+          <h2 class="mt-1.5 pr-8 font-serif text-figure leading-tight font-semibold text-hi">
+            {{ a.title }}
+          </h2>
+          <p
+            v-if="a.caption"
+            class="read read-sm mt-3"
+          >
+            {{ a.caption }}
+          </p>
+          <div
+            v-if="a.look"
+            class="kin-border mt-3 border-l-3 bg-bg px-3 py-2"
+          >
+            <p class="tui-label mb-1">
+              What to look for
+            </p>
+            <p class="read read-sm">
+              {{ a.look }}
+            </p>
+          </div>
+          <FamilyTags
+            :people="a.people"
+            class="mt-3"
+          />
+          <p
+            v-if="a.credit"
+            class="mt-3 text-meta text-muted"
+          >
+            Source: {{ a.credit }}
+          </p>
+          <p class="mt-1 text-meta break-all text-muted">
+            File: {{ a.file }}
+          </p>
+          <nav class="mt-4 flex gap-1.5">
+            <button
+              type="button"
+              class="tui-btn"
+              @click="ui.openArtifact(a.i - 1)"
+            >
+              ‹ Previous
+            </button>
+            <button
+              type="button"
+              class="tui-btn"
+              @click="ui.openArtifact(a.i + 1)"
+            >
+              Next ›
+            </button>
+          </nav>
+        </aside>
+      </div>
+    </template>
+  </UModal>
+</template>
+
+<script setup lang="ts">
+// One document at full screen: the image, what it is, what to look for in it, and who it is
+// about. Opens from the Artifacts page and from a person's documents. Arrow keys step through.
+const family = useLoadedFamily()
+const ui = useFamilyUi()
+
+const a = computed(() => family.value.artifacts[ui.artifactIndex.value])
+const zoomed = ref(false)
+
+const open = computed({
+  get: () => ui.artifactIndex.value >= 0,
+  set: (value) => {
+    if (!value) ui.closeArtifact()
+  }
+})
+
+watch(() => ui.artifactIndex.value, () => (zoomed.value = false))
+
+useEventListener('keydown', (e: KeyboardEvent) => {
+  if (!open.value) return
+  if (e.key === 'ArrowRight') ui.openArtifact(ui.artifactIndex.value + 1)
+  if (e.key === 'ArrowLeft') ui.openArtifact(ui.artifactIndex.value - 1)
+})
+</script>

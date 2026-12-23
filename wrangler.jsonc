@@ -1,0 +1,51 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "family-klonow-ski",
+	"account_id": "82c809bb82b0eeaa8d0a77282865a43d",
+	// Kept equal to nuxt.config.ts compatibilityDate.
+	"compatibility_date": "2026-10-01",
+	// The site lives only on family.klonow.ski (a dashboard-attached custom domain). Without these,
+	// wrangler re-enables the *.workers.dev twin on every deploy: a second origin outside the zone's
+	// WAF rules. preview_urls covers version-preview subdomains the same way.
+	"workers_dev": false,
+	"preview_urls": false,
+	"observability": {
+		"enabled": true
+	},
+	"main": "./.output/server/index.mjs",
+	// Only the app's own code and styles are public files. Nothing about the family is in here: a
+	// file in this directory is served before the Worker runs, so the PIN could not guard it.
+	"assets": {
+		"binding": "ASSETS",
+		"directory": "./.output/public/"
+	},
+	// The family's data and document images: family.json and evidence/**, uploaded by
+	// `pnpm content:push:remote` from the research folder. Private; read only through the gated
+	// routes (server/api/family.get.ts, server/routes/evidence).
+	"r2_buckets": [
+		{
+			"binding": "CONTENT",
+			"bucket_name": "family-klonow-ski-content"
+		},
+		{
+			"bucket_name": "family-klonow-ski-content",
+			"binding": "family_klonow_ski_content",
+			"remote": true
+		}
+	],
+	// The brake on PIN guesses (server/utils/rateLimit.ts): 5 a minute per address. The period can
+	// only be 10 or 60 seconds; namespace_id is any id unique within the account's limiters.
+	"ratelimits": [
+		{
+			"name": "LIMIT_PIN",
+			"namespace_id": "2001",
+			"simple": {
+				"limit": 5,
+				"period": 60
+			}
+		}
+	],
+	"compatibility_flags": [
+		"nodejs_compat"
+	]
+}

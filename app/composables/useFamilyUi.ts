@@ -1,0 +1,89 @@
+// What the reader has open, shared by every page: the person panel, the fan's centre, the
+// document viewer, the place picked on the map. Kept in useState so it survives moving between
+// pages (open a person on the timeline, press "Show in the tree", and the panel is still there).
+
+export type PersonTab = 'story' | 'family' | 'sources' | 'find'
+
+/** How many generations the fan draws above its centre. */
+export const FAN_DEPTH = 6
+
+export function useFamilyUi() {
+  const { data: family } = useFamily()
+
+  /** The person whose panel is open, or ''. */
+  const personId = useState<PersonId | ''>('ui-person', () => '')
+  const personTab = useState<PersonTab>('ui-person-tab', () => 'story')
+  /** The Ahnentafel number at the centre of the fan. */
+  const fanRoot = useState<number>('ui-fan-root', () => 1)
+  /** Index into family.artifacts of the open document, or -1. */
+  const artifactIndex = useState<number>('ui-artifact', () => -1)
+  /** The place picked on the map, or ''. */
+  const placeId = useState<string>('ui-place', () => '')
+  /** Bumped to ask the map to fly to `placeId`. */
+  const placeFly = useState<number>('ui-place-fly', () => 0)
+
+  const person = computed(() => (personId.value ? family.value?.people[personId.value] : undefined))
+
+  function openPerson(id: string, tab?: PersonTab) {
+    const p = family.value?.people[id as PersonId]
+    if (!p) return
+    let next = tab ?? personTab.value
+    // A living person has a story and a family, and nothing else is shown.
+    if (p.living && next !== 'family') next = 'story'
+    if (!tab && next === 'find' && !p.need) next = 'story'
+    personTab.value = next
+    personId.value = p.id
+    artifactIndex.value = -1
+  }
+
+  function closePerson() {
+    personId.value = ''
+  }
+
+  /** Whether the fan, as it is centred now, shows this person. */
+  function inFan(p: Person): boolean {
+    const root = family.value?.people[`A-${fanRoot.value}`]
+    if (!root) return false
+    const k = p.gen - root.gen
+    return k >= 0 && k <= FAN_DEPTH && p.n >> k === fanRoot.value
+  }
+
+  function setRoot(n: number) {
+    if (family.value?.people[`A-${n}`]) fanRoot.value = n
+  }
+
+  /** Go to the tree with this person in view. */
+  async function showInTree(p: Person) {
+    if (!inFan(p)) fanRoot.value = 1
+    await navigateTo('/')
+  }
+
+  async function centreOn(n: number) {
+    setRoot(n)
+    await navigateTo('/')
+  }
+
+  function openArtifact(i: number) {
+    const count = family.value?.artifacts.length ?? 0
+    if (count) artifactIndex.value = ((i % count) + count) % count
+  }
+
+  function closeArtifact() {
+    artifactIndex.value = -1
+  }
+
+  /** Pick a place and go to the map; '' goes back to the list of places. */
+  async function goPlace(id: string) {
+    placeId.value = id
+    if (id) placeFly.value++
+    await navigateTo('/places')
+  }
+
+  return { personId, personTab, person, fanRoot, artifactIndex, placeId, placeFly, openPerson, closePerson, inFan, setRoot, showInTree, centreOn, openArtifact, closeArtifact, goPlace }
+}
+
+/** The family's data on a page the layout only renders once it has loaded. */
+export function useLoadedFamily(): ComputedRef<Family> {
+  const { data } = useFamily()
+  return computed(() => data.value as Family)
+}

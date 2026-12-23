@@ -1,0 +1,165 @@
+// The shape of family.json, as the research folder's build (site/build.mjs there) writes it. The
+// app only reads it: names, dates, stories and captions are written in that folder, never here.
+
+export type LineId = 'klonowski' | 'ott' | 'anderson' | 'perkio'
+export type PersonStatus = 'living' | 'complete' | 'partial' | 'low_confidence' | 'open' | 'cold'
+/** Ahnentafel id: `A-1` is the person the tree starts from, `A-2n` the father of `A-n`, `A-2n+1` the mother. */
+export type PersonId = `A-${number}`
+
+export interface FamilyLine {
+  name: string
+  from: string
+  head: PersonId
+}
+
+export interface Person {
+  id: PersonId
+  /** The Ahnentafel number. */
+  n: number
+  /** Generation, 1 for the person the tree starts from. */
+  gen: number
+  line: LineId | null
+  relation: string
+  status: PersonStatus
+  statusLabel: string
+  confidence: string
+  name: string
+  short: string
+  given: string
+  surname: string
+  sex: 'M' | 'F' | ''
+  living: boolean
+  /** Other spellings, for the search box only. */
+  aka: string
+  b: string
+  /** Place id of the birth. */
+  bp: string
+  bpNote: string
+  d: string
+  dp: string
+  bur: string
+  lived: string[]
+  by: number | null
+  dy: number | null
+  years: string
+  /** Prose with `[[A-4|Leonard]]` links, `**bold**` and `*em*`. */
+  story: string
+  note: string
+  family: string
+  record: string
+  need: string
+}
+
+export interface Place {
+  id: string
+  name: string
+  note: string
+  approx: boolean
+  /** Map coordinates, in the map's own units (see FamilyMap). */
+  px: number
+  py: number
+  born: PersonId[]
+  died: PersonId[]
+  buried: PersonId[]
+  lived: PersonId[]
+  /** Indexes into `events`. */
+  events: number[]
+  count: number
+}
+
+export interface FamilyEvent {
+  i: number
+  date: string
+  title: string
+  text: string
+  people: PersonId[]
+  place: string
+  kind: string
+  story?: boolean
+  approx?: boolean
+  y: number
+  sort: string
+  line: LineId | null
+}
+
+export interface Journey {
+  line: LineId
+  label: string
+  path: string[]
+  pts: [number, number][]
+  /** The route is a guess, drawn dashed. */
+  unsure?: boolean
+}
+
+export interface Artifact {
+  i: number
+  file: string
+  /** `evidence/<folder>/<file>`: served by the gated /evidence route. */
+  src: string
+  thumb: string
+  folder: string
+  kind: string
+  year: number | null
+  title: string
+  caption: string
+  look: string
+  credit: string
+  people: PersonId[]
+  line: LineId | null
+}
+
+export interface WantedDocument {
+  line: LineId
+  people: PersonId[]
+  by: 'you' | 'claude' | 'mail' | 'family'
+  byLabel: string
+  folder: string
+  file: string
+  what: string
+  where: string
+}
+
+export interface DnaComparison {
+  updated: string
+  groups: Record<string, { name: string, color: string }>
+  rows: { label: string, parts: [string, number][] }[]
+}
+
+export interface SummaryChapter {
+  id: string
+  title: string
+  text: string
+  after: string
+  /** The family line the chapter is about. */
+  line?: LineId
+  /** Show the DNA comparison after the text. */
+  dna?: boolean
+  /** A numbered list after the text. */
+  list?: string[]
+}
+
+export interface Family {
+  title: string
+  subtitle: string
+  updated: string
+  lines: Record<LineId, FamilyLine>
+  stats: {
+    people: number
+    generations: number
+    documents: number
+    earliest: number
+    wanted: number
+    counts: Partial<Record<PersonStatus, number>>
+  }
+  people: Record<PersonId, Person>
+  places: Record<string, Place>
+  events: FamilyEvent[]
+  journeys: Journey[]
+  artifacts: Artifact[]
+  wanted: WantedDocument[]
+  dna: DnaComparison
+  summary: SummaryChapter[]
+  statusLabels: Record<PersonStatus, string>
+  /** The world map's land outlines, as SVG path data in the same units as a place's px/py. */
+  map: { paths: string[] }
+}
