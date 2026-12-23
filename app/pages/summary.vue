@@ -11,6 +11,7 @@
         <p class="read read-lg mt-3 text-dim">
           {{ family.subtitle }}
         </p>
+        <SiblingToggle class="mt-2" />
 
         <dl class="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div
@@ -39,6 +40,11 @@
             @click.prevent="go(c.id)"
           >{{ c.title }}</a>
         </nav>
+
+        <PdfDownload
+          class="mt-6 border-t border-line pt-4"
+          hint="This page as a PDF to keep or print, or the whole site as a book."
+        />
       </header>
 
       <section

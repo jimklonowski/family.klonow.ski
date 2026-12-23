@@ -15,6 +15,8 @@ this repository: the code is here, the content is not.
 | The PIN | `server/api/unlock.post.ts`, `app/pages/unlock.vue` | A right PIN earns a signed cookie good for 180 days (`server/utils/session.ts`). Tries are limited to 5 a minute per address (`server/utils/rateLimit.ts`). |
 | The content | R2 bucket `family-klonow-ski-content` | `family.json` and `evidence/**`. Read only through the gated routes `GET /api/family` and `GET /evidence/**`. |
 | The pages | `app/` | Fetch `/api/family` in the browser (`useFamily`). Nothing about the family is server-rendered. |
+| Whose tree | `app/utils/siblings.ts`, `useSibling` | The same ancestors read as starting from one brother or sister or another. The data carries a small patch per sibling; the choice is kept on the device. |
+| The PDF | `app/pdf/`, `usePdf` | The summary, or the whole site as a book, made in the reader's browser with `pdfmake`. Nothing is sent to a server. |
 
 Why the content is in a bucket and not in `public/`: Cloudflare serves the files in
 `.output/public` before the Worker runs, so the PIN could not guard them. A test fails if anything
@@ -28,6 +30,12 @@ one. If that ever matters, use a longer PIN (up to 8 digits) and change `NUXT_SE
 which signs everyone out.
 
 ## Where the content comes from
+
+The research is done by a team of AI agents that works backward one generation at a time, each
+ancestor a ticket with its sources, its confidence and what is still to find. The method and the
+tools come from Steve Ruiz's genealogy research skill:
+<https://gist.github.com/steveruizok/9741dbc3726334adbc037f7316aa1914>. Records behind a sign-in,
+which the agents cannot reach, are found by hand and added to the same folder.
 
 The research folder (outside this repository, by default `../klonowski-genealogy`) holds the
 people, the stories and the document images. Its own build writes `site/out/family.json`:
@@ -48,6 +56,34 @@ A content change needs no deploy, and a deploy carries no content.
 The research build also makes a small copy of each image (it needs ImageMagick's `magick` on the
 path). The push uploads them as `evidence/thumbs/<name>`; the grids show those and the lightbox the
 full scan. Without them the grids fall back to the full images.
+
+### Brothers and sisters
+
+The tree starts at one person, and the same ancestors are every sibling's. The research folder's
+`site/facts.mjs` lists the `siblings`, and its prose names the starting person only through marks
+(`{who}`, `{who.name}`, `{he}`, `{his}`, and `{this|that}` for words that differ between the first
+sibling and the others). The research build compiles the data once per sibling and writes the
+first one whole, then for each of the others only what differs, as `siblings[].patch` in
+`family.json`. The app lays the chosen patch over the data (`familyAs`) and knows nothing else
+about who they are: the names are in the bucket, not here. Data with no `siblings` in it shows no
+switch.
+
+## The PDF
+
+The download button in the header, and the buttons on the Summary page, make a PDF with the name
+of whoever the tree is read as:
+
+- **Summary PDF**: a cover, the written summary and the fan chart.
+- **Whole book PDF**: the same, then every person, the timeline, the places with their map, and
+  the documents with their pictures.
+
+It is laid out in the browser (`app/pdf/make.ts`), from the data the page already holds and the
+thumbnails behind the gate, so no route serves it and nothing of it is in this repository.
+`app/pdf/book.ts` and `figures.ts` are plain functions of the data: `tests/pdf.test.mjs` runs them
+in Node on a made-up family. The library and the four font files (Crimson Pro, from
+`@expo-google-fonts/crimson-pro`) are separate chunks that load only when a button is pressed.
+The colors are the paper theme's, read from the page at the time, so the PDF follows the theme.
+The list of records still to collect is left out of both.
 
 ## Requirements
 

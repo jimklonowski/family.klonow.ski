@@ -4,9 +4,6 @@
 
 export type PersonTab = 'story' | 'family' | 'sources' | 'find'
 
-/** How many generations the fan draws above its centre. */
-export const FAN_DEPTH = 6
-
 export function useFamilyUi() {
   const { data: family } = useFamily()
 

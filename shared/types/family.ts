@@ -138,6 +138,20 @@ export interface SummaryChapter {
   list?: string[]
 }
 
+/**
+ * Someone the tree can be read as starting from. A brother and his sisters have the same
+ * ancestors, so the research folder's build writes the data once, for the first of them, and for
+ * each of the others only what differs: another name at `A-1`, and the prose that names them.
+ */
+export interface Sibling {
+  /** What the reader's choice is kept under. */
+  key: string
+  name: string
+  given: string
+  /** Laid over the data by `overlaid` (app/utils/siblings.ts). Empty for the first sibling. */
+  patch: unknown
+}
+
 export interface Family {
   title: string
   subtitle: string
@@ -160,6 +174,8 @@ export interface Family {
   dna: DnaComparison
   summary: SummaryChapter[]
   statusLabels: Record<PersonStatus, string>
+  /** Who the tree can start from, when there is more than one; the first is the data as written. */
+  siblings?: Sibling[]
   /** The world map's land outlines, as SVG path data in the same units as a place's px/py. */
   map: { paths: string[] }
 }

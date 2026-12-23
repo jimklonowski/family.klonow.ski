@@ -12,6 +12,9 @@
         v-if="family"
         class="w-full md:max-w-sm"
       />
+      <template #actions>
+        <KeepMenu v-if="family" />
+      </template>
     </SuiteHeader>
 
     <div class="relative flex min-h-0 flex-1">
@@ -37,8 +40,8 @@
 </template>
 
 <script setup lang="ts">
-// Every page but /unlock: the suite's header with the five sections and the person search, the
-// person panel beside (or over) the page, and the document viewer.
+// Every page but /unlock: the suite's header with the five sections, the person search and the
+// download button, the person panel beside (or over) the page, and the document viewer.
 const NAV = [
   { label: 'Tree', to: '/' },
   { label: 'Artifacts', to: '/artifacts' },

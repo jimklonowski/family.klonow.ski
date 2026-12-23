@@ -22,9 +22,11 @@
     "content:push:remote": "node scripts/push-content.mjs --remote"
   },
   "dependencies": {
+    "@expo-google-fonts/crimson-pro": "^0.4.2",
     "@klonowski/base": "github:jimklonowski/base.klonow.ski#2026.12.22b",
     "@nuxt/ui": "^4.13.3",
     "nuxt": "4.7.1",
+    "pdfmake": "^0.3.16",
     "tailwindcss": "^4.3.5",
     "vue": "3.5.47"
   },
