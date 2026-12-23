@@ -9,10 +9,11 @@ import { isDataPath, isOpenPath } from '../shared/utils/access.ts'
 import { isPinShaped, safeNext } from '../shared/utils/pin.ts'
 
 test('a stranger can read the unlock page and the app\'s own code, and nothing about the family', () => {
-  for (const open of ['/unlock', '/unlock?next=%2Fpeople', '/api/unlock', '/_nuxt/entry.abc.js', '/_fonts/x.woff2', '/favicon.svg', '/robots.txt']) {
+  for (const open of ['/unlock', '/unlock?next=%2Fpeople', '/api/unlock', '/_nuxt/entry.abc.js', '/_fonts/x.woff2', '/favicon.svg', '/robots.txt', '/og/tree.png', '/og/timeline.png?v=2']) {
     assert.ok(isOpenPath(open), open)
   }
-  for (const shut of ['/', '/api/family', '/api/family?x=/unlock', '/evidence/census/a.jpg', '/unlockx', '/api/unlock/extra', '/people/A-14', '/_nuxt', '/family.json']) {
+  // Under /og only the pictures of the page list are open: not the folder, not another file.
+  for (const shut of ['/', '/api/family', '/api/family?x=/unlock', '/evidence/census/a.jpg', '/unlockx', '/api/unlock/extra', '/people/A-14', '/_nuxt', '/family.json', '/og', '/og/', '/og/family.json', '/og/census.png', '/og/tree.png/x', '/og/../api/family']) {
     assert.ok(!isOpenPath(shut), shut)
   }
 })
@@ -73,7 +74,9 @@ test('no file of the app sets the PIN or the session secret', () => {
   }
 })
 
-// Cloudflare serves .output/public before the Worker runs, so the PIN cannot guard it.
+// Cloudflare serves .output/public before the Worker runs, so the PIN cannot guard it. The
+// link-preview pictures in public/og are drawn from page names (tests/pages.test.mjs holds that
+// folder to the page list); a scan or a photograph is a JPEG and has no place here.
 test('nothing about the family is in public/', () => {
   const names = readdirSync(new URL('../public', import.meta.url), { recursive: true }).map(String)
   for (const name of names) {

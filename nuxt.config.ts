@@ -12,6 +12,8 @@ export default defineNuxtConfig({
       link: [{ rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }],
       // The whole site is behind the family PIN and names living people: no crawler should list
       // even the page that asks for the PIN. server/middleware/gate.ts sends the header as well.
+      // (A link shared in a message still gets a card: its tags are set in app/app.vue, from
+      // page names alone.)
       meta: [{ name: 'robots', content: 'noindex, nofollow' }]
     }
   },

@@ -41,20 +41,13 @@
 
 <script setup lang="ts">
 // Every page but /unlock: the suite's header with the six sections, the person search and the
-// download button, the person panel beside (or over) the page, and the document viewer.
-const NAV = [
-  { label: 'Tree', to: '/' },
-  { label: 'Artifacts', to: '/artifacts' },
-  { label: 'Timeline', to: '/timeline' },
-  { label: 'Places', to: '/places' },
-  { label: 'Summary', to: '/summary' },
-  { label: 'Tasks', to: '/tasks' }
-]
+// download button, the person panel beside (or over) the page, and the document viewer. The
+// sections are the page list's (shared/utils/pages.ts); the tab's title is set from the same
+// list, in app.vue.
+const NAV = SITE_PAGES.flatMap(p => (p.nav ? [{ label: p.nav, to: p.path }] : []))
 
 const { data: family, error, refresh } = useFamily()
 const ui = useFamilyUi()
-
-useHead({ title: () => (family.value ? `${family.value.title} · family.klonow.ski` : 'family.klonow.ski') })
 
 // Escape closes the panel (the document viewer, a modal, takes the key first when it is open).
 useEventListener('keydown', (e: KeyboardEvent) => {

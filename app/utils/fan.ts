@@ -12,13 +12,16 @@ export const FAN_DEPTH = 6
 /** The sweep: 220 degrees, opening upward. Angles in degrees, 0 = east, clockwise positive (svg). */
 const A0 = -200
 const A1 = 20
+/** The same, for whoever draws a fan of their own (scripts/make-og.mjs). */
+export const FAN_SWEEP = [A0, A1] as const
 /** Ring radii: ring k spans FAN_RINGS[k]..FAN_RINGS[k+1]. The outer rings are deeper, for radial names. */
 export const FAN_RINGS = [0, 66, 144, 226, 314, 462, 616, 762] as const
 
 const rad = (deg: number) => (deg * Math.PI) / 180
 const polar = (r: number, a: number): [number, number] => [+(r * Math.cos(rad(a))).toFixed(2), +(r * Math.sin(rad(a))).toFixed(2)]
 
-function sector(r0: number, r1: number, a0: number, a1: number): string {
+/** The path of a wedge: from radius `r0` to `r1`, between the angles `a0` and `a1` (degrees). */
+export function fanSector(r0: number, r1: number, a0: number, a1: number): string {
   const big = a1 - a0 > 180 ? 1 : 0
   const [x0, y0] = polar(r1, a0)
   const [x1, y1] = polar(r1, a1)
@@ -98,7 +101,7 @@ export function fanLayout(family: Family, centre: number) {
       if (!p) {
         const r1 = r0 + 30
         const [x, y] = polar(r0 + 16, mid)
-        stubs.push({ n, child: child!, who: j % 2 ? 'mother' : 'father', d: sector(r0 + 3, r1, a0, a1), span: { r0, r1, a0, a1 }, x, y })
+        stubs.push({ n, child: child!, who: j % 2 ? 'mother' : 'father', d: fanSector(r0 + 3, r1, a0, a1), span: { r0, r1, a0, a1 }, x, y })
         maxR = Math.max(maxR, r1)
         continue
       }
@@ -108,12 +111,12 @@ export function fanLayout(family: Family, centre: number) {
       maxR = Math.max(maxR, r1)
       const wedge: FanWedge = {
         p,
-        d: sector(r0, r1, a0, a1),
+        d: fanSector(r0, r1, a0, a1),
         span: { r0, r1, a0, a1 },
         label: p.years ? `${p.name}, ${p.years}` : p.name,
         title: [p.name, p.years, p.statusLabel].filter(Boolean).join(' · ')
       }
-      if (p.status === 'cold' || p.status === 'open') wedge.edge = sector(r0 + 3, r1 - 3, a0 + 0.35, a1 - 0.35)
+      if (p.status === 'cold' || p.status === 'open') wedge.edge = fanSector(r0 + 3, r1 - 3, a0 + 0.35, a1 - 0.35)
 
       if (k <= 3) {
         // The inner rings are wide enough to set the name along the arc.
