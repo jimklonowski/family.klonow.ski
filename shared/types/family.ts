@@ -220,6 +220,26 @@ export interface Research {
   keepsakes: { title: string, items: string[] }
 }
 
+export type UpdateKind = 'document' | 'person' | 'story' | 'correction' | 'site'
+
+/** One change to the site, as the research folder's site/updates.mjs records it. */
+export interface FamilyUpdate {
+  /** Stays the same from one build to the next: a device remembers which one its PDF reached. */
+  id: string
+  /** The day, as YYYY-MM-DD. */
+  date: string
+  kind: UpdateKind
+  kindLabel: string
+  title: string
+  /** Prose, marked up like a story. */
+  text: string
+  people: PersonId[]
+  /** The documents it added, by `Artifact.file`. */
+  files: string[]
+  /** Whether the PDFs differ for it. False for something new on the site itself. */
+  book: boolean
+}
+
 /**
  * Someone the tree can be read as starting from. A brother and his sisters have the same
  * ancestors, so the research folder's build writes the data once, for the first of them, and for
@@ -258,6 +278,8 @@ export interface Family {
   statusLabels: Record<PersonStatus, string>
   /** The Tasks page. Absent from data built before the research folder wrote it. */
   research?: Research
+  /** What has changed, newest first: the Updates page. Absent from data built before the log. */
+  updates?: FamilyUpdate[]
   /** Who the tree can start from, when there is more than one; the first is the data as written. */
   siblings?: Sibling[]
   /** The world map's land outlines, as SVG path data in the same units as a place's px/py. */

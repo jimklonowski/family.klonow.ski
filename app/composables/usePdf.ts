@@ -16,6 +16,7 @@ const EDITIONS: Record<Edition, string> = { summary: 'summary', book: 'the whole
 export function usePdf() {
   const { data: family } = useFamily()
   const { current } = useSibling()
+  const { stamp } = usePdfMark()
 
   /** The edition being made, or ''. */
   const making = useState<Edition | ''>('pdf-making', () => '')
@@ -63,6 +64,8 @@ export function usePdf() {
       const file = new File([blob], name, { type: 'application/pdf' })
       made.value = { edition, name, url: URL.createObjectURL(file), file }
       save(made.value)
+      // This device's copy now holds everything up to today (the Updates page counts from here).
+      stamp()
     }
     catch (error) {
       console.error(error)

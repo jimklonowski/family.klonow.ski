@@ -87,7 +87,14 @@
       </section>
 
       <p class="mt-14 border-t border-line pt-3.5 text-small text-muted">
-        Last updated {{ family.updated }}. {{ family.stats.wanted }} records are still on the list to collect; see
+        Last updated {{ family.updated }}.
+        <template v-if="family.updates?.length">
+          <NuxtLink
+            to="/updates"
+            class="text-accent underline underline-offset-2"
+          >See what changed</NuxtLink>.
+        </template>
+        {{ family.stats.wanted }} records are still on the list to collect; see
         <NuxtLink
           to="/artifacts"
           class="text-accent underline underline-offset-2"

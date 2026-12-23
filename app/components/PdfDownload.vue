@@ -52,6 +52,25 @@
         {{ hint }}
       </template>
     </p>
+
+    <!-- How current the copy on this device is, and the way to what changed. -->
+    <p
+      v-if="family.updates?.length && !pdf.making.value"
+      class="mt-1.5 text-small text-dim"
+    >
+      <template v-if="missing.length && mark">
+        <b class="font-medium text-hi">{{ missing.length }} {{ missing.length === 1 ? 'change' : 'changes' }}</b>
+        since the PDF made here on {{ formatDay(mark.made, true) }}.
+      </template>
+      <template v-else>
+        Last updated {{ family.updated }}.
+      </template>
+      <NuxtLink
+        v-if="route.path !== '/updates'"
+        to="/updates"
+        class="tap text-accent underline underline-offset-2"
+      >What changed</NuxtLink>
+    </p>
   </div>
 </template>
 
@@ -68,6 +87,9 @@ const EDITIONS = [
   { edition: 'book', label: 'Whole book PDF', title: 'Everything: the summary, the tree, every person, the timeline, the places and the documents' }
 ] as const
 
+const family = useLoadedFamily()
+const route = useRoute()
 const pdf = usePdf()
 const made = computed(() => pdf.made.value)
+const { mark, missing } = usePdfMark()
 </script>

@@ -49,6 +49,11 @@ The same build puts the research tasks in that file (`research`, from `site/rese
 there) for the Tasks page, and writes them as `research-tasks.md` for whoever keeps the folder. A
 task leaves both once its file is saved under `evidence/`.
 
+It also carries the log of what has changed (`updates`, from `site/updates.mjs` there), shown on
+the Updates page. A PDF is made in the reader's browser, so each device remembers the newest
+update its copy holds (`usePdfMark`, in the browser's own storage) and the download button says
+when the site has moved on since. Add an entry to that log whenever the content changes.
+
 Then, from here, upload the data and the images it names:
 
 ```sh

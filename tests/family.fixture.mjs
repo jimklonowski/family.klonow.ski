@@ -89,6 +89,13 @@ export function exampleFamily() {
       questions: [{ title: 'Questions for one side', who: 'The oldest of them.', groups: [{ about: 'Otto and Ida', ask: [{ text: 'Where was Otto from?', key: true }, { text: 'Was there a brother?', key: false }] }] }],
       keepsakes: { title: 'Photographs and papers', items: ['**Photographs.** Front and back.'] }
     },
+    // Newest first, as the research build writes them.
+    updates: [
+      { id: '2000-03-01-a-new-page', date: '2000-03-01', kind: 'site', kindLabel: 'The site', title: 'A new page', text: 'Something new the site can do.', people: [], files: [], book: false },
+      { id: '2000-02-01-a-passenger-list', date: '2000-02-01', kind: 'document', kindLabel: 'Document', title: 'A passenger list', text: '[[A-4|Otto]] is on **line 12**.', people: ['A-4'], files: ['A4-1925-list.jpg'], book: true },
+      { id: '2000-02-01-a-date-corrected', date: '2000-02-01', kind: 'correction', kindLabel: 'Correction', title: 'A date corrected', text: 'Ida was born in 1902.', people: ['A-5'], files: [], book: true },
+      { id: '2000-01-01-the-history-opens', date: '2000-01-01', kind: 'site', kindLabel: 'The site', title: 'The history opens', text: 'Seven people.', people: [], files: [], book: true }
+    ],
     map: { paths: ['M80,100L120,100L120,140L80,140Z', 'M190,95L215,95L215,118L190,118Z', 'M300,10L310,10L310,20Z'] }
   }
 
