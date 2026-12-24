@@ -12,14 +12,22 @@
 // as evidence/thumbs/<name>, and the copy of family.json that is uploaded names them that way, so
 // every picture is served by the one gated /evidence route.
 //
+// Only what has changed since the last push goes up. The bucket keeps a record of that push
+// (MANIFEST: each key and the SHA-256 of its file), read first and written last, so it is true of
+// that bucket whichever machine pushes. Add --all to upload everything whatever the record says
+// (`pnpm content:push:remote --all`), for instance after deleting objects from the bucket by hand.
+//
 // Only uploads. A file deleted from the research folder stays in the bucket until removed with
 // `wrangler r2 object delete`; the page cannot reach it unless family.json still names it.
 import { spawnSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, extname, join, resolve } from 'node:path'
 
 const BUCKET = 'family-klonow-ski-content'
+// Outside evidence/ and not family.json, so no route serves it.
+const MANIFEST = 'push-manifest.json'
 const TYPES = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif' }
 
 const mode = process.argv.includes('--remote') ? '--remote' : process.argv.includes('--local') ? '--local' : null
@@ -27,6 +35,7 @@ if (!mode) {
   console.error('Say where: --local or --remote')
   process.exit(1)
 }
+const all = process.argv.includes('--all')
 
 // FAMILY_SOURCE from the environment, or from .env (this script runs outside Nuxt).
 function sourceDir() {
@@ -90,22 +99,70 @@ if (!existsSync(wrangler)) {
   process.exit(1)
 }
 
+const r2 = (...args) => spawnSync(process.execPath, [wrangler, 'r2', 'object', ...args, mode], { encoding: 'utf8' })
+const tail = run => (run.stderr || run.stdout || '').trim().split('\n').slice(-6).join('\n')
+
+/** What the last push left in the bucket, key → hash. Empty when there is no record, or with --all. */
+function lastPush() {
+  if (all) return {}
+  const file = join(temp, 'last-push.json')
+  if (r2('get', `${BUCKET}/${MANIFEST}`, '--file', file).status !== 0 || !existsSync(file)) return {}
+  try {
+    return JSON.parse(readFileSync(file, 'utf8')).files ?? {}
+  }
+  catch {
+    return {}
+  }
+}
+
+const previous = lastPush()
+const known = Object.keys(previous).length > 0
+if (!known) console.log(all ? 'Uploading everything (--all).\n' : 'No record of an earlier push in the bucket: uploading everything.\n')
+
+for (const upload of uploads) upload.hash = createHash('sha256').update(readFileSync(upload.file)).digest('hex')
+const changed = uploads.filter(u => previous[u.key] !== u.hash)
+
+// The record names only what this push covers: a key family.json no longer names is dropped, so
+// it is uploaded again if it ever comes back.
+const record = {}
+for (const { key } of uploads) if (previous[key]) record[key] = previous[key]
+
 let bytes = 0
 let failed = 0
-for (const [i, { key, file, type }] of uploads.entries()) {
+let unrecorded = false
+const width = String(changed.length).length
+for (const [i, { key, file, type, hash }] of changed.entries()) {
   const size = statSync(file).size
-  bytes += size
-  const run = spawnSync(process.execPath, [wrangler, 'r2', 'object', 'put', `${BUCKET}/${key}`, '--file', file, '--content-type', type, mode], { encoding: 'utf8' })
+  const run = r2('put', `${BUCKET}/${key}`, '--file', file, '--content-type', type)
   const ok = run.status === 0
-  if (!ok) failed++
-  console.log(`${ok ? 'ok  ' : 'FAIL'} ${String(i + 1).padStart(2)}/${uploads.length}  ${(size / 1024).toFixed(0).padStart(6)} KB  ${key}`)
-  if (!ok) console.error((run.stderr || run.stdout || '').trim().split('\n').slice(-6).join('\n'))
+  if (ok) {
+    bytes += size
+    record[key] = hash
+  }
+  else {
+    failed++
+  }
+  console.log(`${ok ? 'ok  ' : 'FAIL'} ${String(i + 1).padStart(width)}/${changed.length}  ${(size / 1024).toFixed(0).padStart(6)} KB  ${key}`)
+  if (!ok) console.error(tail(run))
+}
+
+// Written after the uploads, with only what succeeded: a file that failed goes up again next time.
+if (JSON.stringify(record) !== JSON.stringify(previous)) {
+  const recordFile = join(temp, MANIFEST)
+  writeFileSync(recordFile, JSON.stringify({ version: 1, files: record }))
+  const run = r2('put', `${BUCKET}/${MANIFEST}`, '--file', recordFile, '--content-type', 'application/json; charset=utf-8')
+  if (run.status !== 0) {
+    unrecorded = true
+    console.error(`The record of this push could not be saved, so the next one will upload these again.\n${tail(run)}`)
+  }
 }
 
 rmSync(temp, { recursive: true, force: true })
 
-console.log(`\n${uploads.length - failed} of ${uploads.length} uploaded (${(bytes / 1048576).toFixed(1)} MB) to ${BUCKET} ${mode}, from ${source}`)
+const unchanged = uploads.length - changed.length
+if (!changed.length) console.log(`Nothing has changed since the last push: ${uploads.length} files already in ${BUCKET} ${mode}, from ${source}`)
+else console.log(`\n${changed.length - failed} of ${changed.length} uploaded (${(bytes / 1048576).toFixed(1)} MB) to ${BUCKET} ${mode}, ${unchanged} unchanged, from ${source}`)
 // Not uploaded on purpose: anything in the evidence folder that family.json does not name.
-const extra = existsSync(join(source, 'evidence')) ? readdirSync(join(source, 'evidence'), { recursive: true }).filter(f => TYPES[extname(String(f)).toLowerCase()]).length - (uploads.length - 1 - thumbNames.size) : 0
+const extra = existsSync(join(source, 'evidence')) ? readdirSync(join(source, 'evidence'), { recursive: true }).filter(f => TYPES[extname(String(f)).toLowerCase()]).length - (images.length - thumbNames.size) : 0
 if (extra > 0) console.log(`${extra} image(s) in evidence/ are not named by family.json and were left out.`)
-process.exit(failed ? 1 : 0)
+process.exit(failed || unrecorded ? 1 : 0)

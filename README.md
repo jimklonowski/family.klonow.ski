@@ -91,6 +91,12 @@ pnpm content:push:remote    # into the real bucket; the live site shows it on th
 
 A content change needs no deploy, and a deploy carries no content.
 
+Only what has changed since the last push is uploaded. The bucket holds a record of that push
+(`push-manifest.json`: each key and a hash of its file; no route serves it), so the first push into
+a bucket uploads everything and later ones take seconds. Add `--all` to upload everything whatever
+the record says, for instance after deleting objects from the bucket by hand:
+`pnpm content:push:remote --all`.
+
 The research build also makes a small copy of each image (it needs ImageMagick's `magick` on the
 path). The push uploads them as `evidence/thumbs/<name>`; the grids show those and the lightbox the
 full scan. Without them the grids fall back to the full images.
