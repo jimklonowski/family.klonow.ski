@@ -6,16 +6,26 @@
 // left to right, so a missing ancestor leaves the right gap.
 import { clip, fanSurname, lifespan, personN } from './familyText.ts'
 
-/** How many generations the fan draws above its centre. */
-export const FAN_DEPTH = 6
+/**
+ * How many generations the fan draws above its centre. Past the sixth a wedge is a sliver: it is
+ * drawn all the same, so the whole of a long line shows, with a name only while one still fits.
+ */
+export const FAN_DEPTH = 10
 
 /** The sweep: 220 degrees, opening upward. Angles in degrees, 0 = east, clockwise positive (svg). */
 const A0 = -200
 const A1 = 20
 /** The same, for whoever draws a fan of their own (scripts/make-og.mjs). */
 export const FAN_SWEEP = [A0, A1] as const
-/** Ring radii: ring k spans FAN_RINGS[k]..FAN_RINGS[k+1]. The outer rings are deeper, for radial names. */
-export const FAN_RINGS = [0, 66, 144, 226, 314, 462, 616, 762] as const
+/**
+ * Ring radii: ring k spans FAN_RINGS[k]..FAN_RINGS[k+1]. Rings 4 to 6 are deeper, for radial names;
+ * the rings past them are shallower again, as their wedges hold a short name or none.
+ */
+export const FAN_RINGS = [0, 66, 144, 226, 314, 462, 616, 762, 872, 952, 1002, 1042] as const
+
+/** A stub or a name needs this much room across the wedge's narrow end, in the chart's units. */
+const STUB_ROOM = 12
+const SMALLEST_NAME = 7
 
 const rad = (deg: number) => (deg * Math.PI) / 180
 const polar = (r: number, a: number): [number, number] => [+(r * Math.cos(rad(a))).toFixed(2), +(r * Math.sin(rad(a))).toFixed(2)]
@@ -43,9 +53,22 @@ export interface FanCurved { href: string, text: string, cls: string, size: numb
 export interface FanRadial { transform: string, size: number, lines: { text: string, cls: string, dy: number, size?: number }[] }
 /** Where a wedge sits: from radius `r0` to `r1`, between the angles `a0` and `a1` (degrees). */
 export interface FanSpan { r0: number, r1: number, a0: number, a1: number }
-export interface FanWedge { p: Person, d: string, span: FanSpan, edge?: string, curved?: FanCurved[], radial?: FanRadial, label: string, title: string }
+export interface FanWedge {
+  p: Person
+  d: string
+  span: FanSpan
+  edge?: string
+  curved?: FanCurved[]
+  radial?: FanRadial
+  /** A sliver: drawn with a hairline between it and its neighbours, or the gaps would eat it. */
+  thin?: boolean
+  label: string
+  title: string
+}
 /** The "?" where a parent is not yet known. */
 export interface FanStub { n: number, child: Person, who: 'father' | 'mother', d: string, span: FanSpan, x: number, y: number }
+/** The cap on an outermost wedge whose line is known further back than the fan draws: `generations` more. */
+export interface FanMore { p: Person, generations: number, d: string, span: FanSpan, x: number, y: number, title: string }
 
 /** The box that just holds these wedges and the circle at the centre, in the chart's units. */
 export function fanBounds(spans: readonly FanSpan[]) {
@@ -66,6 +89,16 @@ export function fanBounds(spans: readonly FanSpan[]) {
   return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }
 }
 
+/** How many generations of this person's ancestors are known. */
+function generationsAbove(family: Family, p: Person): number {
+  let above = 0
+  for (const q of Object.values(family.people)) {
+    const k = q.gen - p.gen
+    if (k > above && q.n >> k === p.n) above = k
+  }
+  return above
+}
+
 /** Everything the fan centred on the person with this Ahnentafel number draws. */
 export function fanLayout(family: Family, centre: number) {
   const root = personN(family, centre) ?? personN(family, 1)!
@@ -81,13 +114,15 @@ export function fanLayout(family: Family, centre: number) {
 
   const wedges: FanWedge[] = []
   const stubs: FanStub[] = []
+  const more: FanMore[] = []
   const arcs: { id: string, d: string }[] = []
-  let maxR: number = FAN_RINGS[1]
 
   for (let k = 1; k <= rings; k++) {
     const slots = 2 ** k
     const step = (A1 - A0) / slots
     const r0 = FAN_RINGS[k]!
+    /** How wide a wedge of this ring is at its narrow end. */
+    const width = rad(step) * r0
     for (let j = 0; j < slots; j++) {
       const n = rootN * slots + j
       const p = personN(family, n)
@@ -99,16 +134,16 @@ export function fanLayout(family: Family, centre: number) {
       const mid = (a0 + a1) / 2
 
       if (!p) {
+        // Far out there is no room for a "?": a sliver with nothing above it says the same.
+        if (width < STUB_ROOM) continue
         const r1 = r0 + 30
         const [x, y] = polar(r0 + 16, mid)
         stubs.push({ n, child: child!, who: j % 2 ? 'mother' : 'father', d: fanSector(r0 + 3, r1, a0, a1), span: { r0, r1, a0, a1 }, x, y })
-        maxR = Math.max(maxR, r1)
         continue
       }
 
       const r1 = FAN_RINGS[k + 1]!
       const depth = r1 - r0
-      maxR = Math.max(maxR, r1)
       const wedge: FanWedge = {
         p,
         d: fanSector(r0, r1, a0, a1),
@@ -116,7 +151,8 @@ export function fanLayout(family: Family, centre: number) {
         label: p.years ? `${p.name}, ${p.years}` : p.name,
         title: [p.name, p.years, p.statusLabel].filter(Boolean).join(' · ')
       }
-      if (p.status === 'cold' || p.status === 'open') wedge.edge = fanSector(r0 + 3, r1 - 3, a0 + 0.35, a1 - 0.35)
+      if (width < 16) wedge.thin = true
+      else if (p.status === 'cold' || p.status === 'open') wedge.edge = fanSector(r0 + 3, r1 - 3, a0 + 0.35, a1 - 0.35)
 
       if (k <= 3) {
         // The inner rings are wide enough to set the name along the arc.
@@ -133,28 +169,48 @@ export function fanLayout(family: Family, centre: number) {
         })
       }
       else {
-        // The outer rings are narrow: the name runs along the radius, turned to read from outside.
-        const flip = Math.cos(rad(mid)) < 0
-        const [x, y] = polar(r0 + depth / 2, mid)
-        const size = k === 4 ? 15 : k === 5 ? 13.5 : 11.5
-        const max = Math.floor((depth - 16) / (size * 0.54))
-        const rows: [string, string][] = k >= 6
-          ? [[`${p.given} ${fanSurname(p)}`.trim(), 'nm'], [p.years, 'yr']]
-          : [[p.given, 'nm'], [fanSurname(p), 'nm'], [p.years, 'yr']]
-        const used = rows.filter(([text]) => text)
+        // The outer rings are narrow: the name runs along the radius, turned to read from outside,
+        // as large as the wedge allows. A sliver too thin for any name has none: the page names it
+        // when the pointer is on it.
         const lead = 1.14
-        wedge.radial = {
-          transform: `translate(${x},${y}) rotate(${(flip ? mid + 180 : mid).toFixed(2)})`,
-          size,
-          lines: used.map(([text, cls], i) => ({
-            text: clip(text, max),
-            cls,
-            dy: i ? lead : (-(used.length - 1) / 2) * lead + 0.33,
-            size: cls === 'yr' ? size - 1.5 : undefined
-          }))
+        const size = k === 4 ? 15 : k === 5 ? 13.5 : +Math.min(11.5, width * 0.6).toFixed(1)
+        if (size >= SMALLEST_NAME) {
+          const flip = Math.cos(rad(mid)) < 0
+          const [x, y] = polar(r0 + depth / 2, mid)
+          const max = Math.floor((depth - 16) / (size * 0.54))
+          const name = `${p.given} ${fanSurname(p)}`.trim()
+          const rows: [string, string][] = k <= 5
+            ? [[p.given, 'nm'], [fanSurname(p), 'nm'], [p.years, 'yr']]
+            : width >= 2 * size * lead ? [[name, 'nm'], [p.years, 'yr']] : [[name, 'nm']]
+          const used = rows.filter(([text]) => text)
+          wedge.radial = {
+            transform: `translate(${x},${y}) rotate(${(flip ? mid + 180 : mid).toFixed(2)})`,
+            size,
+            lines: used.map(([text, cls], i) => ({
+              text: clip(text, max),
+              cls,
+              dy: i ? lead : (-(used.length - 1) / 2) * lead + 0.33,
+              size: cls === 'yr' ? size - 1.5 : undefined
+            }))
+          }
         }
       }
       wedges.push(wedge)
+
+      // The fan stops here, and this line does not: say how much further it goes.
+      const generations = k === FAN_DEPTH ? generationsAbove(family, p) : 0
+      if (generations) {
+        const [x, y] = polar(r1 + 16, mid)
+        more.push({
+          p,
+          generations,
+          d: fanSector(r1 + 2, r1 + 30, a0 + 0.2, a1 - 0.2),
+          span: { r0: r1, r1: r1 + 30, a0, a1 },
+          x,
+          y,
+          title: `${generations} more ${generations === 1 ? 'generation' : 'generations'} behind ${`${p.given} ${fanSurname(p)}`.trim()}`
+        })
+      }
     }
   }
 
@@ -172,7 +228,9 @@ export function fanLayout(family: Family, centre: number) {
     downs.push({ n, short: p.short, text: clip(`↓ ${p.given} ${fanSurname(p)}`, 24), y })
     y += 32
   }
-  const bottom = Math.max(FAN_RINGS[1] + 16, maxR * Math.sin(rad(A1)) + 16, y)
+  // The box is cut to what is drawn: one long line must not shrink the rest of the chart.
+  const drawn = fanBounds([...wedges, ...stubs, ...more].map(part => part.span))
+  const bottom = Math.max(drawn.y + drawn.h + 16, y)
 
   const crumbs: { n: number, given: string }[] = []
   for (let n = rootN; n >= 1; n >>= 1) crumbs.unshift({ n, given: personN(family, n)?.given ?? '?' })
@@ -181,11 +239,12 @@ export function fanLayout(family: Family, centre: number) {
     root,
     wedges,
     stubs,
+    more,
     arcs,
     centre: centreText,
     downs,
     crumbs,
     /** The box that holds the whole chart, in the chart's units. */
-    box: { x: -maxR - 26, y: -maxR - 26, w: 2 * maxR + 52, h: maxR + 26 + bottom }
+    box: { x: drawn.x - 26, y: drawn.y - 26, w: drawn.w + 52, h: bottom - drawn.y + 26 }
   }
 }

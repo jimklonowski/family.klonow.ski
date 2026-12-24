@@ -25,7 +25,7 @@ const FULLNESS: Record<PersonStatus, number> = { complete: 60, partial: 46, livi
 export function fanFigure(family: Family, palette: Palette, names: boolean): Figure {
   const fan = fanLayout(family, 1)
   // Cropped to what is drawn, so the chart is as large as its page allows.
-  const drawn = fanBounds([...fan.wedges, ...(names ? fan.stubs : [])].map(part => part.span))
+  const drawn = fanBounds([...fan.wedges, ...(names ? [...fan.stubs, ...fan.more] : [])].map(part => part.span))
   const [x, y, w, h] = [drawn.x - 6, drawn.y - 6, drawn.w + 12, drawn.h + 12]
   const out: string[] = []
   const text = (cls: string) => (cls === 'yr' ? `fill="${palette.dim}"` : `fill="${palette.ink}" font-weight="bold"`)
@@ -47,11 +47,20 @@ export function fanFigure(family: Family, palette: Palette, names: boolean): Fig
     }
   }
 
+  // Where the fan stops and the line does not: how many generations further it goes.
+  if (names) {
+    for (const m of fan.more) {
+      const c = kinColor(palette, m.p.line)
+      out.push(`<path d="${m.d}" fill="${tint(c, 22)}" stroke="${c}" stroke-width="1"/>`
+        + `<text x="${m.x}" y="${m.y + 4}" font-size="12" text-anchor="middle" fill="${palette.ink}" font-weight="bold">+${m.generations}</text>`)
+    }
+  }
+
   for (const wedge of fan.wedges) {
     const p = wedge.p
     const c = kinColor(palette, p.line)
     const fill = p.status === 'low_confidence' ? `url(#hatch-${p.line || 'root'})` : tint(c, FULLNESS[p.status] ?? 44)
-    out.push(`<path d="${wedge.d}" fill="${fill}" stroke="${PAGE}" stroke-width="2.5"/>`)
+    out.push(`<path d="${wedge.d}" fill="${fill}" stroke="${PAGE}" stroke-width="${wedge.thin ? 0.8 : 2.5}"/>`)
     if (wedge.edge) out.push(`<path d="${wedge.edge}" fill="none" stroke="${c}" stroke-width="1.2" stroke-dasharray="3 4" opacity="0.8"/>`)
     if (!names) continue
     for (const row of wedge.curved ?? []) {

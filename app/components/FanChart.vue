@@ -1,6 +1,9 @@
 <template>
   <div class="flex h-full min-h-0 flex-col">
-    <div class="relative min-h-0 flex-1">
+    <div
+      ref="box"
+      class="relative min-h-0 flex-1"
+    >
       <svg
         ref="svg"
         class="panzoom"
@@ -70,15 +73,18 @@
             v-for="w in fan.wedges"
             :key="w.p.id"
             class="w"
-            :class="[kinClass(w.p.line), `st-${w.p.status}`, { sel: w.p.id === ui.personId.value }]"
+            :class="[kinClass(w.p.line), `st-${w.p.status}`, { sel: w.p.id === ui.personId.value, thin: w.thin }]"
             tabindex="0"
             role="button"
             :aria-label="w.label"
             @click="ui.openPerson(w.p.id)"
             @dblclick="ui.setRoot(w.p.n)"
             @keydown.enter.prevent="ui.openPerson(w.p.id)"
+            @pointerenter="point($event, w.p)"
+            @pointermove="point($event, w.p)"
+            @pointerleave="tip = null"
+            @pointerdown="tip = null"
           >
-            <title>{{ w.title }}</title>
             <path
               class="shape"
               :d="w.d"
@@ -117,6 +123,29 @@
                 :font-size="l.size"
               >{{ l.text }}</tspan>
             </text>
+          </g>
+
+          <!-- Where the fan stops and the line does not: the way further back. -->
+          <g
+            v-for="m in fan.more"
+            :key="`more-${m.p.id}`"
+            class="more"
+            :class="kinClass(m.p.line)"
+            tabindex="0"
+            role="button"
+            :aria-label="`${m.title}: centre the tree on ${m.p.short}`"
+            @click="ui.setRoot(m.p.n)"
+            @keydown.enter.prevent="ui.setRoot(m.p.n)"
+          >
+            <title>{{ m.title }}: click to put {{ m.p.short }} at the centre</title>
+            <path :d="m.d" />
+            <text
+              :x="m.x"
+              :y="m.y"
+              font-size="12"
+              text-anchor="middle"
+              dominant-baseline="central"
+            >+{{ m.generations }}</text>
           </g>
 
           <g
@@ -194,6 +223,39 @@
         </template>
       </nav>
 
+      <!-- Who the pointer is on: the only name a sliver of the outer rings has. -->
+      <div
+        v-if="tip"
+        class="pointer-events-none absolute z-10 w-max max-w-64 border border-line bg-raised px-2.5 py-1.5"
+        :class="kinClass(tip.p.line)"
+        :style="tip.style"
+      >
+        <p class="font-serif text-read-sm font-semibold text-hi">
+          {{ tip.p.name }}
+        </p>
+        <p class="text-meta text-dim">
+          {{ [tip.p.years, tip.p.relation].filter(Boolean).join(' · ') }}
+        </p>
+      </div>
+
+      <!-- The same in words, where a phone can read it: the lines that go on past the last ring. -->
+      <nav
+        v-if="further.length"
+        class="absolute bottom-3 left-3.5 flex max-w-[calc(100%-1.75rem)] flex-col items-start gap-1 sm:left-5"
+        aria-label="Lines that go further back than the tree shows"
+      >
+        <button
+          v-for="m in further"
+          :key="m.p.id"
+          type="button"
+          class="tap kin-border border bg-raised px-2 py-0.5 text-left font-serif text-read-sm text-body transition-colors hover:border-line-accent"
+          :class="kinClass(m.p.line)"
+          @click="ui.setRoot(m.p.n)"
+        >
+          {{ m.title }} <span aria-hidden="true">›</span>
+        </button>
+      </nav>
+
       <div class="absolute top-3 right-3.5 flex flex-col gap-1.5 sm:right-5">
         <UButton
           icon="i-lucide-plus"
@@ -236,6 +298,10 @@
       <span class="kin-root flex items-center gap-1.5 whitespace-nowrap max-lg:hidden"><i class="kin-tint h-3 w-5 shrink-0" />read from a record</span>
       <span class="kin-root flex items-center gap-1.5 whitespace-nowrap max-lg:hidden"><i class="sw-hatch h-3 w-5 shrink-0" />unproven: index or shared tree</span>
       <span class="kin-root flex items-center gap-1.5 whitespace-nowrap max-lg:hidden"><i class="sw-dashed h-3 w-5 shrink-0" />a name and nothing more</span>
+      <span
+        v-if="fan.more.length"
+        class="kin-root flex items-center gap-1.5 whitespace-nowrap max-lg:hidden"
+      ><i class="sw-more h-3 w-5 shrink-0" />+n: more generations, click to follow</span>
       <span class="ml-auto text-muted max-xl:hidden">Click a person to read about them. Double-click to put them at the centre. Scroll to zoom, drag to move.</span>
     </div>
   </div>
@@ -253,13 +319,41 @@ const RINGS = FAN_RINGS
 const family = useLoadedFamily()
 const ui = useFamilyUi()
 const svg = useTemplateRef<SVGSVGElement>('svg')
+const box = useTemplateRef<HTMLDivElement>('box')
 
 const fan = computed(() => fanLayout(family.value, ui.fanRoot.value))
 
+/** The lines that go on past the last ring, deepest first: a few, so they never crowd the chart. */
+const further = computed(() => [...fan.value.more].sort((a, b) => b.generations - a.generations).slice(0, 3))
+
 const pz = usePanZoom(svg, { home: () => fan.value.box, maxZoom: 6 })
 
+// The person under a mouse pointer, and where to say so: beside the pointer, on whichever side of
+// it has the room. A finger has no hover; a tap opens the person instead.
+const tip = ref<{ p: Person, style: Record<string, string> } | null>(null)
+
+function point(event: PointerEvent, p: Person) {
+  const frame = box.value?.getBoundingClientRect()
+  if (!frame || event.pointerType !== 'mouse' || event.buttons) {
+    tip.value = null
+    return
+  }
+  const x = event.clientX - frame.left
+  const y = event.clientY - frame.top
+  tip.value = {
+    p,
+    style: {
+      ...(x > frame.width - 280 ? { right: `${frame.width - x + 12}px` } : { left: `${x + 14}px` }),
+      ...(y > frame.height - 90 ? { bottom: `${frame.height - y + 12}px` } : { top: `${y + 16}px` })
+    }
+  }
+}
+
 // A new centre is a new picture: fit it, once it has been drawn.
-watch(() => ui.fanRoot.value, () => pz.reset(), { flush: 'post' })
+watch(() => ui.fanRoot.value, () => {
+  tip.value = null
+  pz.reset()
+}, { flush: 'post' })
 </script>
 
 <style scoped>
@@ -273,6 +367,9 @@ watch(() => ui.fanRoot.value, () => pz.reset(), { flush: 'post' })
 }
 .w:hover .shape, .w:focus-visible .shape { filter: brightness(1.08) saturate(1.15); }
 .w.sel .shape { stroke: var(--color-hi); }
+/* A sliver keeps only a hairline between it and the next, or there would be nothing left of it. */
+.w.thin .shape { stroke-width: 0.8; }
+.w.thin.sel .shape { stroke-width: 1.6; }
 
 /* How sure: the better documented, the fuller the color. */
 .st-complete { --m: 60%; }
@@ -301,6 +398,11 @@ watch(() => ui.fanRoot.value, () => pz.reset(), { flush: 'post' })
 .stub text { fill: var(--color-muted); pointer-events: none; }
 .stub:hover path, .stub:focus-visible path { fill: var(--color-raised); opacity: 1; }
 
+.more { cursor: pointer; outline: none; }
+.more path { fill: color-mix(in oklab, var(--c) 22%, var(--color-bg)); stroke: var(--c); stroke-width: 1; transition: fill 0.12s; }
+.more text { fill: var(--color-hi); pointer-events: none; font-weight: 600; }
+.more:hover path, .more:focus-visible path { fill: color-mix(in oklab, var(--c) 46%, var(--color-bg)); }
+
 .down { cursor: pointer; outline: none; }
 .down rect { fill: var(--color-raised); stroke: var(--color-line); }
 .down:hover rect, .down:focus-visible rect { stroke: var(--color-accent); }
@@ -315,5 +417,6 @@ watch(() => ui.fanRoot.value, () => pz.reset(), { flush: 'post' })
 .sw-hatch {
   background: repeating-linear-gradient(45deg, color-mix(in oklab, var(--c) 55%, var(--color-bg)) 0 2px, color-mix(in oklab, var(--c) 12%, var(--color-bg)) 2px 6px);
 }
+.sw-more { background: color-mix(in oklab, var(--c) 22%, var(--color-bg)); outline: 1px solid var(--c); outline-offset: -1px; }
 .sw-dashed { background: color-mix(in oklab, var(--c) 10%, var(--color-bg)); outline: 1px dashed var(--c); outline-offset: -1px; }
 </style>
