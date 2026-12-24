@@ -1,6 +1,6 @@
 {
   "name": "family-klonow-ski",
-  "version": "2026.12.23",
+  "version": "2026.12.23b",
   "description": "family.klonow.ski: the family tree, its documents, timeline and places, behind a family PIN.",
   "author": "Jim Klonowski <jim@jimklonowski.com>",
   "private": true,
@@ -37,7 +37,7 @@
     "sharp": "0.35.5",
     "typescript": "^6.0.3",
     "vue-tsc": "^3.4.4",
-    "wrangler": "^4.176.2"
+    "wrangler": "^4.177.0"
   },
   "packageManager": "pnpm@12.29.0"
 }
