@@ -21,6 +21,19 @@
       cols="grid-cols-2 sm:grid-cols-3 lg:grid-cols-5"
       class="mt-2"
     />
+    <TuiToggle
+      v-if="improvable || improvableCount"
+      v-model="improvable"
+      :options="[{ label: 'every picture', value: 0 }, { label: `could be better (${improvableCount})`, value: 1 }]"
+      class="mt-3 flex-wrap gap-x-4 gap-y-1 text-small"
+      button-class="tap"
+    />
+    <p
+      v-if="improvable"
+      class="read read-sm mt-2 max-w-3xl text-dim"
+    >
+      A screenshot, a small copy or an index entry, where a better picture can be had. Open one to see where it is and what to call the file.
+    </p>
 
     <p
       v-if="!shown.length"
@@ -97,18 +110,22 @@ const ui = useFamilyUi()
 const kind = ref('all')
 const line = ref<LineId | 'all'>('all')
 const by = ref('all')
+/** 1 to show only the documents with a better picture still to find. */
+const improvable = ref(0)
+const only = computed(() => ({ improvable: improvable.value === 1 }))
 
 // Each strip counts what the other's choice leaves, so a number is what choosing it would show.
 const lines = computed<{ label: string, value: LineId | 'all', count: number }[]>(() => [
-  { label: 'All', value: 'all', count: artifactsShown(family.value, { kind: kind.value }).length },
-  ...LINE_IDS.map(id => ({ label: family.value.lines[id].name, value: id, count: artifactsShown(family.value, { kind: kind.value, line: id }).length }))
+  { label: 'All', value: 'all', count: artifactsShown(family.value, { kind: kind.value, ...only.value }).length },
+  ...LINE_IDS.map(id => ({ label: family.value.lines[id].name, value: id, count: artifactsShown(family.value, { kind: kind.value, line: id, ...only.value }).length }))
 ])
 const kinds = computed(() => {
   const names = [...new Set(family.value.artifacts.map(a => a.kind))]
-  const count = (k: string) => artifactsShown(family.value, { kind: k, line: line.value }).length
+  const count = (k: string) => artifactsShown(family.value, { kind: k, line: line.value, ...only.value }).length
   return [{ label: 'All', value: 'all', count: count('all') }, ...names.map(k => ({ label: k.split(' and ')[0]!, value: k, count: count(k) }))]
 })
-const shown = computed(() => artifactsShown(family.value, { kind: kind.value, line: line.value }))
+const shown = computed(() => artifactsShown(family.value, { kind: kind.value, line: line.value, ...only.value }))
+const improvableCount = computed(() => artifactsShown(family.value, { kind: kind.value, line: line.value, improvable: true }).length)
 
 const bys = computed(() => {
   const all = family.value.wanted

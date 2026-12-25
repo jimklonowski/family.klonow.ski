@@ -4,13 +4,20 @@
 import { linesOf } from './familyText.ts'
 
 /**
- * The documents of one kind, on one family line, or both; all of them for 'all'. A document is on
+ * The documents of one kind, on one family line, or both; all of them for 'all'. `improvable`
+ * leaves only those with a better picture still to find. A document is on
  * the line of everyone it names, so a marriage record shows under both families.
  */
-export function artifactsShown(family: Family, choice: { kind?: string, line?: LineId | 'all' }): Artifact[] {
-  const { kind = 'all', line = 'all' } = choice
+export function artifactsShown(family: Family, choice: { kind?: string, line?: LineId | 'all', improvable?: boolean }): Artifact[] {
+  const { kind = 'all', line = 'all', improvable = false } = choice
   return family.artifacts.filter(a => (kind === 'all' || a.kind === kind)
-    && (line === 'all' || linesOf(a, family.people).includes(line)))
+    && (line === 'all' || linesOf(a, family.people).includes(line))
+    && (!improvable || isImprovable(a)))
+}
+
+/** Whether a better picture is still to be found. A cutting is not counted: its page is. */
+export function isImprovable(a: Pick<Artifact, 'source'>): boolean {
+  return !!a.source?.better?.save && !a.source.cutFrom
 }
 
 /**
@@ -21,6 +28,16 @@ export function artifactStep(i: number, by: 1 | -1, among: readonly number[], co
   const at = among.indexOf(i)
   if (at < 0) return (i + by + count) % count
   return among[(at + by + among.length) % among.length]!
+}
+
+/** The picture file in a few words: "JPG, 5720 × 3960 pixels, 1.4 MB". */
+export function artifactFileFacts(a: Pick<Artifact, 'file' | 'source'>): string {
+  const { width, height, bytes } = a.source ?? {}
+  return [
+    a.file.split('.').pop()!.toUpperCase(),
+    width && height ? `${width} × ${height} pixels` : '',
+    bytes ? (bytes >= 1e6 ? `${(bytes / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1e3))} KB`) : ''
+  ].filter(Boolean).join(', ')
 }
 
 /** The full image. */

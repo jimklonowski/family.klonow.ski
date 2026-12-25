@@ -82,6 +82,14 @@ the Updates page. A PDF is made in the reader's browser, so each device remember
 update its copy holds (`usePdfMark`, in the browser's own storage) and the download button says
 when the site has moved on since. Add an entry to that log whenever the content changes.
 
+Each document carries where it came from (`artifacts[].source`, from `site/sources.mjs` there): the
+kind of record, how far to trust it, who holds it, how to find it again with links, and the size of
+the file. The panel beside the picture shows it (`ArtifactOrigin`), with
+how to get a better picture where this one is a screenshot or a small copy (`BETTER` there; the
+Artifacts page can list those alone). A new document needs a line in
+that file's `LINKS` for its address; the rest follows from its name and its credit. The research build
+lists the documents that no rule covers and those with no link.
+
 ### Cards over the prose
 
 A word in a story, an event or a document's caption can have a card behind it: rest the mouse on

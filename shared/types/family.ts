@@ -135,6 +135,36 @@ export interface Journey {
   unsure?: boolean
 }
 
+/**
+ * Where a document came from: the research folder's words (site/sources.mjs there). The rating is
+ * the document's, not the person's; `doubt` is for one not yet shown to be about this family.
+ */
+export interface ArtifactSource {
+  /** The kind of record: "Census page", "Baptism register: an index entry". */
+  type: string
+  /** What the picture is of: the original, a cutting from it, a typed copy. */
+  form: string
+  /** Who holds it. */
+  where: string
+  /** The way back to it, in words. */
+  find: string
+  links: { label: string, url: string }[]
+  trust?: { level: 1 | 2 | 3, label: string, text: string }
+  doubt?: { label: string, text: string }
+  /**
+   * A better picture than this one: how to get it and the name to save it under (`save`), or the
+   * `Artifact.file` of the one already collected (`here`).
+   */
+  better?: { label: string, text: string, save?: string, here?: string }
+  /** The `Artifact.file` of the whole page this was cut from. */
+  cutFrom?: string
+  width?: number
+  height?: number
+  bytes: number
+  /** The day it was added, YYYY-MM-DD. */
+  added?: string
+}
+
 export interface Artifact {
   i: number
   file: string
@@ -150,6 +180,8 @@ export interface Artifact {
   credit: string
   people: PersonId[]
   line: LineId | null
+  /** Absent from data built before the research folder wrote it. */
+  source?: ArtifactSource
 }
 
 export interface WantedDocument {

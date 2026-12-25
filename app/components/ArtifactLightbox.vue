@@ -26,7 +26,10 @@
           >
         </div>
 
-        <aside class="relative min-h-0 overflow-y-auto border-line bg-raised px-5 pt-5 pb-8 max-md:border-t md:border-l">
+        <aside
+          ref="panel"
+          class="relative min-h-0 overflow-y-auto border-line bg-raised px-5 pt-5 max-md:border-t md:border-l"
+        >
           <UButton
             icon="i-lucide-x"
             color="neutral"
@@ -70,16 +73,12 @@
             :people="a.people"
             class="mt-3"
           />
-          <p
-            v-if="a.credit"
-            class="mt-3 text-meta text-muted"
-          >
-            Source: {{ a.credit }}
-          </p>
-          <p class="mt-1 text-meta break-all text-muted">
-            File: {{ a.file }}
-          </p>
-          <nav class="mt-4 flex gap-1.5">
+          <ArtifactOrigin
+            :artifact="a"
+            class="mt-5"
+          />
+          <!-- Stays in reach at the foot of the panel, however long the words above it are. -->
+          <nav class="sticky bottom-0 -mx-5 mt-5 flex gap-1.5 border-t border-line bg-raised px-5 py-3">
             <button
               type="button"
               class="tui-btn"
@@ -110,6 +109,7 @@ const ui = useFamilyUi()
 
 const a = computed(() => family.value.artifacts[ui.artifactIndex.value])
 const zoomed = ref(false)
+const panel = useTemplateRef<HTMLElement>('panel')
 
 const open = computed({
   get: () => ui.artifactIndex.value >= 0,
@@ -118,7 +118,11 @@ const open = computed({
   }
 })
 
-watch(() => ui.artifactIndex.value, () => (zoomed.value = false))
+watch(() => ui.artifactIndex.value, () => {
+  zoomed.value = false
+  // The next document's words start at their title, not where the last one's were left.
+  panel.value?.scrollTo({ top: 0 })
+})
 
 useEventListener('keydown', (e: KeyboardEvent) => {
   if (!open.value) return

@@ -3,7 +3,7 @@
 // family it belongs to, or walk a reader out of the line they chose.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { artifactStep, artifactsShown } from '../app/utils/artifacts.ts'
+import { artifactFileFacts, artifactStep, artifactsShown } from '../app/utils/artifacts.ts'
 import { exampleFamily } from './family.fixture.mjs'
 
 const titles = artifacts => artifacts.map(a => a.title)
@@ -52,4 +52,24 @@ test('a document opened from anywhere else steps through them all', () => {
   assert.equal(artifactStep(3, 1, [], 4), 0)
   assert.equal(artifactStep(0, -1, [], 4), 3)
   assert.equal(artifactStep(2, 1, [1, 3], 4), 3, 'not one of those chosen: on through the library')
+})
+
+test('the file is described by what is known of it', () => {
+  const source = { width: 5720, height: 3960, bytes: 1418179 }
+
+  assert.equal(artifactFileFacts({ file: 'a-page.jpg', source }), 'JPG, 5720 × 3960 pixels, 1.4 MB')
+  assert.equal(artifactFileFacts({ file: 'a-cutting.png', source: { bytes: 237578 } }), 'PNG, 238 KB')
+  assert.equal(artifactFileFacts({ file: 'a.scan.png' }), 'PNG', 'data built before the research folder wrote sources')
+})
+
+test('the pictures that could be better are those with one still to find', () => {
+  const family = library()
+  const better = { label: 'Online now', text: 'Download it.' }
+  const [list, marriage, stone] = family.artifacts
+  list.source = { better: { ...better, save: 'evidence/papers/list.jpg' } }
+  marriage.source = { better: { ...better, here: 'A census.jpg' } }
+  stone.source = { better: { ...better, save: 'evidence/papers/list.jpg' }, cutFrom: list.file }
+
+  assert.deepEqual(titles(artifactsShown(family, { improvable: true })), ['A passenger list'], 'not one already here, nor a cutting, whose page is counted')
+  assert.deepEqual(titles(artifactsShown(family, { improvable: true, line: 'ott' })), [])
 })
