@@ -188,6 +188,15 @@ export function personN(family: Family, n: number): Person | undefined {
   return family.people[`A-${n}`]
 }
 
+/**
+ * The family lines a document or a task touches: its own and those of everyone it is about, in
+ * the usual order. A marriage record is on both spouses' lines.
+ */
+export function linesOf(thing: { line: string | null, people: readonly string[] }, people: Record<string, Person>): LineId[] {
+  const lines = new Set<string | null>([thing.line, ...thing.people.map(id => people[id]?.line ?? null)])
+  return LINE_IDS.filter(line => lines.has(line))
+}
+
 /** The class that sets `--c` to a line's color (main.css). */
 export function kinClass(line: string | null | undefined): string {
   return `kin-${line || 'root'}`

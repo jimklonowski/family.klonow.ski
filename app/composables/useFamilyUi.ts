@@ -14,6 +14,8 @@ export function useFamilyUi() {
   const fanRoot = useState<number>('ui-fan-root', () => 1)
   /** Index into family.artifacts of the open document, or -1. */
   const artifactIndex = useState<number>('ui-artifact', () => -1)
+  /** The documents Previous and Next step through, as indexes like `artifactIndex`; all of them when empty. */
+  const artifactAmong = useState<number[]>('ui-artifact-among', () => [])
   /** The place picked on the map, or ''. */
   const placeId = useState<string>('ui-place', () => '')
   /** Bumped to ask the map to fly to `placeId`. */
@@ -60,9 +62,18 @@ export function useFamilyUi() {
     await navigateTo('/')
   }
 
-  function openArtifact(i: number) {
+  /** Open a document. `among`: the ones Previous and Next stay within, such as a filtered grid's. */
+  function openArtifact(i: number, among: number[] = []) {
     const count = family.value?.artifacts.length ?? 0
-    if (count) artifactIndex.value = ((i % count) + count) % count
+    if (!count) return
+    artifactIndex.value = ((i % count) + count) % count
+    artifactAmong.value = among
+  }
+
+  /** From the open document to the next one, or with -1 to the one before. */
+  function stepArtifact(by: 1 | -1) {
+    const count = family.value?.artifacts.length ?? 0
+    if (count && artifactIndex.value >= 0) artifactIndex.value = artifactStep(artifactIndex.value, by, artifactAmong.value, count)
   }
 
   function closeArtifact() {
@@ -76,7 +87,7 @@ export function useFamilyUi() {
     await navigateTo('/places')
   }
 
-  return { personId, personTab, person, fanRoot, artifactIndex, placeId, placeFly, openPerson, closePerson, inFan, setRoot, showInTree, centreOn, openArtifact, closeArtifact, goPlace }
+  return { personId, personTab, person, fanRoot, artifactIndex, placeId, placeFly, openPerson, closePerson, inFan, setRoot, showInTree, centreOn, openArtifact, stepArtifact, closeArtifact, goPlace }
 }
 
 /** The family's data on a page the layout only renders once it has loaded. */

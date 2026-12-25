@@ -10,12 +10,24 @@
     </header>
 
     <TuiTabs
+      v-model="line"
+      :items="lines"
+      cols="grid-cols-3 sm:grid-cols-5"
+      class="mt-5"
+    />
+    <TuiTabs
       v-model="kind"
       :items="kinds"
       cols="grid-cols-2 sm:grid-cols-3 lg:grid-cols-5"
-      class="mt-5"
+      class="mt-2"
     />
 
+    <p
+      v-if="!shown.length"
+      class="read mt-6 text-dim"
+    >
+      Nothing of this kind on this line yet.
+    </p>
     <div class="mt-4 columns-2 gap-3.5 md:columns-3 xl:columns-4 2xl:columns-5">
       <button
         v-for="a in shown"
@@ -23,7 +35,7 @@
         type="button"
         class="kin-border mb-3.5 block w-full break-inside-avoid border border-b-3 border-line bg-raised text-left transition-colors hover:border-line-accent"
         :class="kinClass(a.line)"
-        @click="ui.openArtifact(a.i)"
+        @click="ui.openArtifact(a.i, shown.map(s => s.i))"
       >
         <img
           loading="lazy"
@@ -83,14 +95,20 @@ const family = useLoadedFamily()
 const ui = useFamilyUi()
 
 const kind = ref('all')
+const line = ref<LineId | 'all'>('all')
 const by = ref('all')
 
+// Each strip counts what the other's choice leaves, so a number is what choosing it would show.
+const lines = computed<{ label: string, value: LineId | 'all', count: number }[]>(() => [
+  { label: 'All', value: 'all', count: artifactsShown(family.value, { kind: kind.value }).length },
+  ...LINE_IDS.map(id => ({ label: family.value.lines[id].name, value: id, count: artifactsShown(family.value, { kind: kind.value, line: id }).length }))
+])
 const kinds = computed(() => {
-  const all = family.value.artifacts
-  const names = [...new Set(all.map(a => a.kind))]
-  return [{ label: 'All', value: 'all', count: all.length }, ...names.map(k => ({ label: k.split(' and ')[0]!, value: k, count: all.filter(a => a.kind === k).length }))]
+  const names = [...new Set(family.value.artifacts.map(a => a.kind))]
+  const count = (k: string) => artifactsShown(family.value, { kind: k, line: line.value }).length
+  return [{ label: 'All', value: 'all', count: count('all') }, ...names.map(k => ({ label: k.split(' and ')[0]!, value: k, count: count(k) }))]
 })
-const shown = computed(() => family.value.artifacts.filter(a => kind.value === 'all' || a.kind === kind.value))
+const shown = computed(() => artifactsShown(family.value, { kind: kind.value, line: line.value }))
 
 const bys = computed(() => {
   const all = family.value.wanted

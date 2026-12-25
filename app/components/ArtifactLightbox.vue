@@ -83,14 +83,14 @@
             <button
               type="button"
               class="tui-btn"
-              @click="ui.openArtifact(a.i - 1)"
+              @click="ui.stepArtifact(-1)"
             >
               ‹ Previous
             </button>
             <button
               type="button"
               class="tui-btn"
-              @click="ui.openArtifact(a.i + 1)"
+              @click="ui.stepArtifact(1)"
             >
               Next ›
             </button>
@@ -103,7 +103,8 @@
 
 <script setup lang="ts">
 // One document at full screen: the image, what it is, what to look for in it, and who it is
-// about. Opens from the Artifacts page and from a person's documents. Arrow keys step through.
+// about. Opens from the Artifacts page and from a person's documents. Arrow keys step through:
+// from the Artifacts page, through the documents its line and kind left.
 const family = useLoadedFamily()
 const ui = useFamilyUi()
 
@@ -121,7 +122,7 @@ watch(() => ui.artifactIndex.value, () => (zoomed.value = false))
 
 useEventListener('keydown', (e: KeyboardEvent) => {
   if (!open.value) return
-  if (e.key === 'ArrowRight') ui.openArtifact(ui.artifactIndex.value + 1)
-  if (e.key === 'ArrowLeft') ui.openArtifact(ui.artifactIndex.value - 1)
+  if (e.key === 'ArrowRight') ui.stepArtifact(1)
+  if (e.key === 'ArrowLeft') ui.stepArtifact(-1)
 })
 </script>

@@ -1,11 +1,10 @@
 // The Tasks page's arithmetic: which family lines a task touches, which tasks a choice leaves,
 // and the number a task is known by. Pure, so node can test it.
-import { LINE_IDS } from './familyText.ts'
+import { linesOf } from './familyText.ts'
 
 /** The family lines a task touches: its own and those of everyone it is about, in the usual order. */
 export function taskLines(task: ResearchTask, people: Record<string, Person>): LineId[] {
-  const lines = new Set<string | null>([task.line, ...task.people.map(id => people[id]?.line ?? null)])
-  return LINE_IDS.filter(line => lines.has(line))
+  return linesOf(task, people)
 }
 
 /** The open tasks about one person, or (without one) on one family line; all of them for 'all'. */
