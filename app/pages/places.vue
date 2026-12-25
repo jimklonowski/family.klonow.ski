@@ -1,12 +1,21 @@
 <template>
-  <div class="grid h-full min-h-0 grid-rows-[52%_48%] lg:grid-cols-[1fr_24rem] lg:grid-rows-1">
+  <div class="grid h-full min-h-0 grid-cols-1 grid-rows-[58%_42%] lg:grid-cols-[minmax(0,1fr)_24rem] lg:grid-rows-1">
     <!-- The map and its side panel fill the page's box: side by side from `lg`, stacked below. -->
-    <FamilyMap
-      ref="map"
-      :selected="ui.placeId.value"
-      class="min-h-0"
-      @select="select"
-    />
+    <div class="flex min-h-0 min-w-0 flex-col">
+      <FamilyMap
+        ref="map"
+        :selected="ui.placeId.value"
+        :until="until"
+        class="min-h-0 flex-1"
+        @select="select"
+      />
+      <MapYears
+        v-if="span"
+        v-model="until"
+        :span="span"
+        :crossings="crossings"
+      />
+    </div>
 
     <aside
       ref="side"
@@ -17,7 +26,12 @@
           Places
         </h1>
         <p class="read read-sm mt-1 text-dim">
-          {{ list.length }} places on two continents. Circles count the people tied to each place; the lines are the crossings.
+          <template v-if="until === null">
+            {{ list.length }} places on two continents. Circles count the people tied to each place; the lines are the crossings.
+          </template>
+          <template v-else>
+            {{ list.length }} {{ list.length === 1 ? 'place' : 'places' }} by {{ until }}, from the dates known so far. People and places with no date are only in “All years”.
+          </template>
         </p>
         <ul class="mt-3 border-b border-line-soft">
           <li
@@ -105,7 +119,17 @@ const map = useTemplateRef<{ flyTo: (id: string) => void }>('map')
 const side = useTemplateRef<HTMLElement>('side')
 
 const place = computed(() => (ui.placeId.value ? family.value.places[ui.placeId.value] : undefined))
-const list = computed(() => Object.values(family.value.places).filter(p => p.count).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)))
+
+// The years under the map. The list beside it follows them; a place's own page is always whole.
+const until = ref<number | null>(null)
+const crossings = computed(() => crossingsOf(family.value))
+const ties = computed(() => placeTies(family.value))
+const span = computed(() => mapSpan(ties.value, crossings.value))
+
+const list = computed(() => Object.values(family.value.places)
+  .map(p => ({ id: p.id, name: p.name, count: tiedBy(ties.value[p.id], until.value) }))
+  .filter(p => p.count)
+  .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)))
 
 const groups = computed(() => {
   const p = place.value
@@ -128,7 +152,13 @@ function select(id: string, fly = false) {
 }
 
 // A place picked elsewhere (a tag on the timeline): the map flies to it once it is on screen.
-watch(() => ui.placeFly.value, () => ui.placeId.value && map.value?.flyTo(ui.placeId.value), { flush: 'post' })
+// If the year shown is before anyone was there, the map goes back to all years first.
+watch(() => ui.placeFly.value, () => {
+  const id = ui.placeId.value
+  if (!id) return
+  if (!tiedBy(ties.value[id], until.value)) until.value = null
+  map.value?.flyTo(id)
+}, { flush: 'post' })
 onMounted(() => {
   if (ui.placeId.value) requestAnimationFrame(() => map.value?.flyTo(ui.placeId.value))
 })

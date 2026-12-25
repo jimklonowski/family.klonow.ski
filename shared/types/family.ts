@@ -131,6 +131,11 @@ export interface Journey {
   label: string
   path: string[]
   pts: [number, number][]
+  /**
+   * The year by which each leg had been made, so one fewer than `path`: "between 1900 and 1914" is
+   * 1914. The map's year slider draws a leg from then on. Absent from data built before the slider.
+   */
+  years?: number[]
   /** The route is a guess, drawn dashed. */
   unsure?: boolean
 }

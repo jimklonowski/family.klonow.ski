@@ -15,9 +15,9 @@
       </g>
       <g class="routes">
         <path
-          v-for="(r, i) in routes"
-          :key="i"
-          :class="[kinClass(r.line), { unsure: r.unsure }]"
+          v-for="r in routes"
+          :key="r.key"
+          :class="[kinClass(r.line), { unsure: r.unsure, fresh: r.fresh }]"
           :d="r.d"
         >
           <title>{{ r.label }}</title>
@@ -53,7 +53,7 @@
       </g>
     </svg>
 
-    <div class="absolute top-3 right-3.5 flex flex-col gap-1.5 sm:right-5">
+    <div class="absolute top-3 right-3.5 flex gap-1.5 sm:right-5 sm:flex-col">
       <UButton
         icon="i-lucide-plus"
         color="neutral"
@@ -100,6 +100,8 @@ const emit = defineEmits<{ select: [id: string] }>()
 const props = defineProps<{
   /** The place picked, or ''. */
   selected: string
+  /** Show the map as it was by this year; null for all years. */
+  until: number | null
 }>()
 
 const family = useLoadedFamily()
@@ -107,7 +109,11 @@ const svg = useTemplateRef<SVGSVGElement>('svg')
 
 const places = computed(() => Object.values(family.value.places).filter(p => p.count))
 
-/** The box that holds every place, with a margin. */
+const ties = computed(() => placeTies(family.value))
+/** How many people each place has by the year shown. */
+const tied = (p: Place) => tiedBy(ties.value[p.id], props.until)
+
+/** The box that holds every place, whatever the year, with a margin. */
 const home = computed<ViewBox>(() => {
   const xs = places.value.map(p => p.px)
   const ys = places.value.map(p => p.py)
@@ -119,13 +125,15 @@ const home = computed<ViewBox>(() => {
 const pz = usePanZoom(svg, { home: () => home.value, maxZoom: 260 })
 
 /** Each leg of a journey as a gentle arc, so two routes between the same places do not hide each other. */
-const routes = computed(() => family.value.journeys.flatMap(j => j.pts.slice(1).map((b, i) => {
-  const a = j.pts[i]!
+const crossings = computed(() => crossingsOf(family.value))
+/** The ones the years under the map are naming: drawn heavier. */
+const fresh = computed(() => new Set(props.until === null ? [] : latestOf(crossings.value, props.until).map(c => c.key)))
+const routes = computed(() => madeBy(crossings.value, props.until).map(({ key, line, label, unsure, a, b }) => {
   const mx = (a[0] + b[0]) / 2
   const my = (a[1] + b[1]) / 2
   const distance = Math.hypot(b[0] - a[0], b[1] - a[1])
-  return { line: j.line, unsure: !!j.unsure, label: j.label, d: `M${a[0]},${a[1]}Q${mx.toFixed(2)},${(my - distance * 0.16).toFixed(2)} ${b[0]},${b[1]}` }
-})))
+  return { key, line, unsure, label, fresh: fresh.value.has(key), d: `M${a[0]},${a[1]}Q${mx.toFixed(2)},${(my - distance * 0.16).toFixed(2)} ${b[0]},${b[1]}` }
+}))
 
 interface Mark {
   key: string
@@ -147,9 +155,10 @@ interface Mark {
 const marks = computed<Mark[]>(() => {
   const s = pz.scale.value
   const seen = pz.seen.value
-  // Greedy clustering, biggest place first: anything within 30 screen pixels joins it.
+  // Greedy clustering, biggest place first: anything within 30 screen pixels joins it. Biggest over
+  // all years, so a circle does not change its name as the years go by.
   const clusters: { x: number, y: number, members: Place[], count: number }[] = []
-  for (const p of [...places.value].sort((a, b) => b.count - a.count)) {
+  for (const p of places.value.filter(tied).sort((a, b) => b.count - a.count)) {
     const near = clusters.find(c => Math.hypot(c.x - p.px, c.y - p.py) < 30 * s)
     if (near) {
       near.members.push(p)
@@ -193,7 +202,7 @@ const marks = computed<Mark[]>(() => {
       x: c.x,
       y: c.y,
       r: c.r,
-      count: c.one ? first.count : c.members.length,
+      count: c.one ? tied(first) : c.members.length,
       label,
       title: c.members.map(m => m.name).join(' · '),
       approx: c.one && first.approx,
@@ -233,6 +242,7 @@ defineExpose({ flyTo, reset: () => pz.reset() })
   vector-effect: non-scaling-stroke;
 }
 .routes path { fill: none; stroke: var(--c); stroke-width: 1.8; vector-effect: non-scaling-stroke; opacity: 0.85; }
+.routes path.fresh { stroke-width: 3.5; opacity: 1; }
 .routes path.unsure { stroke-dasharray: 5 5; opacity: 0.6; }
 
 .mk { cursor: pointer; outline: none; }
