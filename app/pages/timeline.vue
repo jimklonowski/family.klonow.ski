@@ -6,14 +6,14 @@
           Timeline
         </h1>
         <p class="read mt-1.5 text-dim">
-          Read the stories, or switch to every dated event in the tree.
+          Read the stories, see every dated event, or set the lives side by side.
         </p>
       </header>
 
       <TuiTabs
         v-model="mode"
         :items="modes"
-        cols="grid-cols-2"
+        cols="grid-cols-3"
         class="mt-5"
       />
       <TuiTabs
@@ -23,17 +23,34 @@
         class="mt-2"
       />
 
-      <p
-        v-if="!decades.length"
-        class="read mt-6 text-dim"
-      >
-        Nothing on this line yet.
-      </p>
+      <LifeLines
+        v-if="mode === 'lives'"
+        :line="line"
+        class="mt-6"
+      />
+      <template v-else>
+        <DecadeBars
+          v-if="bars.length > 1"
+          :bars="bars"
+          class="mt-6"
+          @pick="jump"
+        />
+        <p
+          v-if="!decades.length"
+          class="read mt-6 text-dim"
+        >
+          Nothing on this line yet.
+        </p>
+      </template>
       <section
         v-for="d in decades"
         :key="d.decade"
       >
-        <h2 class="tui-label sticky top-0 z-10 mt-6 border-b border-line bg-bg py-2">
+        <h2
+          :id="`decade-${d.decade}`"
+          tabindex="-1"
+          class="tui-label outline-none sticky top-0 z-10 mt-6 border-b border-line bg-bg py-2"
+        >
           {{ d.decade }}s
         </h2>
         <ul>
@@ -75,32 +92,54 @@
 </template>
 
 <script setup lang="ts">
-// The family's dated events, by decade: the written-up stories, or everything.
+// The family's dated events, by decade: the written-up stories, or everything. Or no events but
+// the lives themselves, each a line from birth to death (LifeLines).
 const family = useLoadedFamily()
 
-const mode = ref<'stories' | 'all'>('stories')
+const mode = ref<'stories' | 'all' | 'lives'>('stories')
 const line = ref<'all' | LineId>('all')
 
 const modes = computed(() => [
   { label: 'Stories', value: 'stories' as const, count: family.value.events.filter(e => e.story).length },
-  { label: 'All events', value: 'all' as const, count: family.value.events.length }
+  { label: 'Events', value: 'all' as const, count: family.value.events.length },
+  { label: 'Lives', value: 'lives' as const, count: lifelines(family.value.people).lives.length }
 ])
 const lines = computed(() => [
   { label: 'Every line', value: 'all' as const },
   ...LINE_IDS.map(l => ({ label: family.value.lines[l].name, value: l }))
 ])
 
-const decades = computed(() => {
+/** Every event on the chosen line, story or not. */
+const onLine = computed(() => {
   const people = family.value.people
-  const rows = family.value.events.filter(e => (mode.value === 'all' || e.story)
-    && (line.value === 'all' || e.people.some(id => people[id]?.line === line.value)))
+  return family.value.events.filter(e => line.value === 'all' || e.people.some(id => people[id]?.line === line.value))
+})
+const bars = computed(() => decadeCounts(onLine.value))
+
+const decades = computed(() => {
+  if (mode.value === 'lives') return []
+  const rows = onLine.value.filter(e => mode.value === 'all' || e.story)
   const out: { decade: number, events: FamilyEvent[] }[] = []
   for (const e of rows) {
-    const decade = Math.floor(e.y / 10) * 10
+    const decade = decadeOf(e.y)
     const last = out.at(-1)
     if (last?.decade === decade) last.events.push(e)
     else out.push({ decade, events: [e] })
   }
   return out
 })
+
+/** To a decade's events. The bars count every event, so that is what the reader is shown. */
+async function jump(decade: number) {
+  mode.value = 'all'
+  await nextTick()
+  const heading = document.getElementById(`decade-${decade}`)
+  const section = heading?.parentElement
+  const page = section?.closest('main')
+  if (!section || !page) return
+  // The section and not its heading, which is sticky; and only the page's own box: scrollIntoView
+  // would move the frame around it too, and take the header off the screen.
+  page.scrollBy(0, section.getBoundingClientRect().top - page.getBoundingClientRect().top)
+  heading.focus({ preventScroll: true })
+}
 </script>

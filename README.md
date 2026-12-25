@@ -18,6 +18,7 @@ this repository: the code is here, the content is not.
 | The pages | `app/` | Fetch `/api/family` in the browser (`useFamily`). Nothing about the family is server-rendered. |
 | Link previews | `shared/utils/pages.ts`, `app/app.vue`, `public/og/` | The title, description and picture a messaging app shows for a shared link. Public, and made from page names alone (see below). |
 | Whose tree | `app/utils/siblings.ts`, `useSibling` | The same ancestors read as starting from one brother or sister or another. The data carries a small patch per sibling; the choice is kept on the device. |
+| The lives | `app/utils/lifelines.ts`, `LifeLines`, `DecadeBars` | On the Timeline page: every dated life as a line on one axis of years, and a bar for each decade's events. Worked out in the browser from the years in the data; living people are never drawn. |
 | The PDF | `app/pdf/`, `usePdf` | The summary, or the whole site as a book, made in the reader's browser with `pdfmake`. Nothing is sent to a server. |
 
 Why the content is in a bucket and not in `public/`: Cloudflare serves the files in
