@@ -321,12 +321,18 @@ const ui = useFamilyUi()
 const svg = useTemplateRef<SVGSVGElement>('svg')
 const box = useTemplateRef<HTMLDivElement>('box')
 
-const fan = computed(() => fanLayout(family.value, ui.fanRoot.value))
+const pz = usePanZoom(svg, { home: () => fan.value.box, maxZoom: 6, finest: FAN_FINEST })
+
+// The names are set for how far in the reader is: closer, a long name shrinks to fit and a sliver
+// gets one. In steps (six to a doubling), so a pinch re-sets them a few times and not every frame;
+// rounded up, so a name is never smaller on the screen than the layout meant. Until the chart has
+// been measured it is laid out as for print.
+const scale = computed(() => (pz.seen.value.width ? 2 ** (Math.ceil(Math.log2(pz.scale.value) * 6) / 6) : Infinity))
+
+const fan = computed(() => fanLayout(family.value, ui.fanRoot.value, scale.value))
 
 /** The lines that go on past the last ring, deepest first: a few, so they never crowd the chart. */
 const further = computed(() => [...fan.value.more].sort((a, b) => b.generations - a.generations).slice(0, 3))
-
-const pz = usePanZoom(svg, { home: () => fan.value.box, maxZoom: 6 })
 
 // The person under a mouse pointer, and where to say so: beside the pointer, on whichever side of
 // it has the room. A finger has no hover; a tap opens the person instead.

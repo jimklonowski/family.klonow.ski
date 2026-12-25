@@ -4,7 +4,7 @@
 // Invented people only (see CLAUDE.md).
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { FAN_DEPTH, fanBounds, fanLayout } from '../app/utils/fan.ts'
+import { FAN_DEPTH, FAN_FINEST, fanBounds, fanLayout } from '../app/utils/fan.ts'
 import { exampleFamily } from './family.fixture.mjs'
 
 /** The example family with one invented line carried back: A-7's mother, her mother, and so on. */
@@ -55,6 +55,43 @@ test('a long line is drawn to its end: named while a name fits, a bare sliver af
   const drawn = fanBounds([...fan.wedges, ...fan.stubs].map(part => part.span))
   assert.equal(fan.box.x, drawn.x - 26)
   assert.equal(fan.box.w, drawn.w + 52)
+})
+
+test('zoomed in, the slivers get their names, as large on the screen as can be read', () => {
+  // To the fan's last ring: the person the tree starts from is generation 1, at the centre.
+  const family = deepFamily(FAN_DEPTH + 1)
+  const far = fanLayout(family, 1)
+  const near = fanLayout(family, 1, FAN_FINEST)
+  const line = near.wedges.filter(w => w.p.given === 'Invented')
+
+  assert.equal(line.length, FAN_DEPTH - 2)
+  assert.ok(line.every(w => w.curved || w.radial), 'every generation of the line is named')
+  assert.equal(line.at(-1).radial.lines[0].text, `Invented ${FAN_DEPTH + 1}`)
+  for (const w of line) if (w.radial) assert.ok(w.radial.size / FAN_FINEST >= 10, `${w.p.gen}: ${w.radial.size / FAN_FINEST}px on the screen`)
+  // Only the names change: the wedges, and the box the page fits to, are where they were.
+  assert.deepEqual(near.wedges.map(w => w.d), far.wedges.map(w => w.d))
+  assert.deepEqual(near.box, far.box)
+  // Halfway in, the furthest is still too small to read and still has none.
+  assert.ok(!fanLayout(family, 1, 1).wedges.find(w => w.p.gen === FAN_DEPTH + 1).radial)
+})
+
+test('a name too long for its wedge is cut short from afar, and set smaller to fit from close', () => {
+  const family = deepFamily(8)
+  const long = Object.values(family.people).find(p => p.gen === 7)
+  long.surname = 'Extraordinarily-Long'
+  const text = fan => fan.wedges.find(w => w.p.id === long.id).radial
+  const whole = 'Invented Extraordinarily-Long'
+
+  const far = text(fanLayout(family, 1))
+  assert.ok(far.lines[0].text.endsWith('…') && far.lines[0].text.length < whole.length)
+
+  const near = text(fanLayout(family, 1, 0.5))
+  assert.equal(near.lines[0].text, whole)
+  assert.ok(near.size < far.size, 'smaller in the chart\'s units')
+  assert.ok(near.size / 0.5 > far.size, 'and still larger on the screen than it was')
+
+  // A phone showing the whole chart is further out than print: nothing shrinks, nothing is added.
+  assert.deepEqual(fanLayout(family, 1, 5), fanLayout(family, 1))
 })
 
 test('centred further up, the same line is drawn and the cap is gone', () => {

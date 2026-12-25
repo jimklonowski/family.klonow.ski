@@ -15,6 +15,11 @@ interface PanZoomOptions {
   home: () => ViewBox
   /** How far in the reader can go, as a multiple of the home view. */
   maxZoom?: number
+  /**
+   * The reader can also go in until a screen pixel is this many of the picture's units, whatever
+   * `maxZoom` says: for detail a small screen would otherwise never reach.
+   */
+  finest?: number
 }
 
 /** `box` grown on one axis so it has the element's proportions (and so stays centred in it). */
@@ -83,7 +88,9 @@ export function usePanZoom(svg: Readonly<Ref<SVGSVGElement | null>>, options: Pa
   }
 
   function zoomAt(wx: number, wy: number, factor: number) {
-    const width = Math.min(home.w * 1.5, Math.max(home.w / (options.maxZoom ?? 10), view.w * factor))
+    let closest = home.w / (options.maxZoom ?? 10)
+    if (options.finest) closest = Math.min(closest, options.finest * (svg.value?.getBoundingClientRect().width || Infinity))
+    const width = Math.min(home.w * 1.5, Math.max(closest, view.w * factor))
     const f = width / view.w
     view = { x: wx - (wx - view.x) * f, y: wy - (wy - view.y) * f, w: width, h: view.h * f }
     atHome = false

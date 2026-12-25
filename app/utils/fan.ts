@@ -26,6 +26,28 @@ export const FAN_RINGS = [0, 66, 144, 226, 314, 462, 616, 762, 872, 952, 1002, 1
 /** A stub or a name needs this much room across the wedge's narrow end, in the chart's units. */
 const STUB_ROOM = 12
 const SMALLEST_NAME = 7
+/**
+ * The same in screen pixels, for a chart the reader has zoomed into: a sliver gets its name once
+ * the name would be `SHOWN_PX` tall on the screen, and a name too long for its wedge is set
+ * smaller, down to `READ_PX` on the screen, before it is cut short.
+ */
+const SHOWN_PX = 7
+const READ_PX = 9
+/**
+ * The closest zoom worth having, in the chart's units per screen pixel: there the name in a
+ * wedge of the last ring is 10 pixels tall.
+ */
+export const FAN_FINEST = 0.22
+
+/**
+ * The size to set a name of `chars` letters at, along `room`: `size` if it fits (`em` is a
+ * letter's width at size 1); otherwise as much smaller as fits it, and never below `least`.
+ */
+function sizeToFit(size: number, chars: number, room: number, em: number, least: number): number {
+  // Rounded down, or the tenth it gained would push the last letter out again.
+  const fits = Math.floor((room / (Math.max(1, chars) * em)) * 10) / 10
+  return +(fits >= size ? size : Math.max(fits, Math.min(size, least))).toFixed(1)
+}
 
 const rad = (deg: number) => (deg * Math.PI) / 180
 const polar = (r: number, a: number): [number, number] => [+(r * Math.cos(rad(a))).toFixed(2), +(r * Math.sin(rad(a))).toFixed(2)]
@@ -99,10 +121,20 @@ function generationsAbove(family: Family, p: Person): number {
   return above
 }
 
-/** Everything the fan centred on the person with this Ahnentafel number draws. */
-export function fanLayout(family: Family, centre: number) {
+/**
+ * Everything the fan centred on the person with this Ahnentafel number draws.
+ *
+ * `scale` is how far the reader has zoomed in: the chart's units per screen pixel. The wedges do
+ * not move with it; the names do. Closer in, a long name is set smaller so all of it shows, and a
+ * sliver that had no name gets one. Without it (print, a picture) the names are set for the whole
+ * chart on a page.
+ */
+export function fanLayout(family: Family, centre: number, scale = Infinity) {
   const root = personN(family, centre) ?? personN(family, 1)!
   const rootN = root.n
+  /** The smallest a name is drawn, and the smallest one is set to make it fit, in the chart's units. */
+  const shown = Math.min(SMALLEST_NAME, SHOWN_PX * scale)
+  const readable = READ_PX * scale
 
   // How many rings: as deep as this person's known ancestors go, plus one for the "?" stubs.
   let deepest = 0
@@ -156,10 +188,11 @@ export function fanLayout(family: Family, centre: number) {
 
       if (k <= 3) {
         // The inner rings are wide enough to set the name along the arc.
-        const size = [0, 16, 15, 13.5][k]!
+        const full = [0, 16, 15, 13.5][k]!
         const length = rad(step) * (r0 + depth * 0.4) - 14
+        const size = sizeToFit(full, Math.max(p.given.length, fanSurname(p).length), length, 0.56, readable)
         const max = Math.floor(length / (size * 0.56))
-        const rows: [string, number, string, number][] = [[p.given, 0.62, 'nm', size], [fanSurname(p), 0.38, 'nm', size], [lifespan(p), 0.15, 'yr', size - 3]]
+        const rows: [string, number, string, number][] = [[p.given, 0.62, 'nm', size], [fanSurname(p), 0.38, 'nm', size], [lifespan(p), 0.15, 'yr', +(size * (1 - 3 / full)).toFixed(1)]]
         wedge.curved = []
         rows.forEach(([text, at, cls, fontSize], i) => {
           if (!text) return
@@ -170,19 +203,23 @@ export function fanLayout(family: Family, centre: number) {
       }
       else {
         // The outer rings are narrow: the name runs along the radius, turned to read from outside,
-        // as large as the wedge allows. A sliver too thin for any name has none: the page names it
-        // when the pointer is on it.
+        // as large as the wedge allows. A sliver too thin for a name the reader could make out
+        // has none: the page names it when the pointer is on it, and it gets one zoomed in.
         const lead = 1.14
-        const size = k === 4 ? 15 : k === 5 ? 13.5 : +Math.min(11.5, width * 0.6).toFixed(1)
-        if (size >= SMALLEST_NAME) {
+        const name = `${p.given} ${fanSurname(p)}`.trim()
+        /** How large one row can be across a sliver, and each of two (the name over the years). */
+        const one = Math.min(11.5, width * 0.6)
+        const two = Math.min(11.5, width / (2 * lead))
+        const rows: [string, string][] = k <= 5
+          ? [[p.given, 'nm'], [fanSurname(p), 'nm'], [p.years, 'yr']]
+          : two >= one || two >= readable ? [[name, 'nm'], [p.years, 'yr']] : [[name, 'nm']]
+        const used = rows.filter(([text]) => text)
+        const across = k === 4 ? 15 : k === 5 ? 13.5 : used.length > 1 ? two : one
+        const size = sizeToFit(across, Math.max(...used.map(([text, cls]) => (cls === 'nm' ? text.length : 0))), depth - 16, 0.54, readable)
+        if (size >= shown) {
           const flip = Math.cos(rad(mid)) < 0
           const [x, y] = polar(r0 + depth / 2, mid)
           const max = Math.floor((depth - 16) / (size * 0.54))
-          const name = `${p.given} ${fanSurname(p)}`.trim()
-          const rows: [string, string][] = k <= 5
-            ? [[p.given, 'nm'], [fanSurname(p), 'nm'], [p.years, 'yr']]
-            : width >= 2 * size * lead ? [[name, 'nm'], [p.years, 'yr']] : [[name, 'nm']]
-          const used = rows.filter(([text]) => text)
           wedge.radial = {
             transform: `translate(${x},${y}) rotate(${(flip ? mid + 180 : mid).toFixed(2)})`,
             size,
@@ -190,7 +227,7 @@ export function fanLayout(family: Family, centre: number) {
               text: clip(text, max),
               cls,
               dy: i ? lead : (-(used.length - 1) / 2) * lead + 0.33,
-              size: cls === 'yr' ? size - 1.5 : undefined
+              size: cls === 'yr' ? +Math.max(size - 1.5, size * 0.85).toFixed(1) : undefined
             }))
           }
         }
