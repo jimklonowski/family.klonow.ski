@@ -12,7 +12,19 @@
           {{ p.name }}
         </h2>
         <p class="mt-0.5 font-serif text-read-sm text-dim">
-          {{ shortRelation(p) }}<template v-if="p.years">
+          <button
+            v-if="hasLine"
+            type="button"
+            class="plink text-left"
+            title="How they are related, step by step"
+            @click="showLine()"
+          >
+            {{ shortRelation(p) }}
+          </button>
+          <template v-else>
+            {{ shortRelation(p) }}
+          </template>
+          <template v-if="p.years">
             · {{ p.years }}
           </template>
         </p>
@@ -171,6 +183,13 @@
           </h3>
           <PersonChip :person="child" />
         </template>
+        <div
+          v-if="hasLine"
+          ref="descent"
+          class="mt-5"
+        >
+          <DescentLine :person="p" />
+        </div>
         <template v-if="p.family">
           <h3 class="tui-label mt-5 mb-1.5">
             The rest of the family
@@ -255,6 +274,7 @@ const family = useLoadedFamily()
 const ui = useFamilyUi()
 const route = useRoute()
 const body = useTemplateRef<HTMLElement>('body')
+const descent = useTemplateRef<HTMLElement>('descent')
 
 const p = computed(() => props.person)
 const tab = computed(() => ui.personTab.value)
@@ -282,6 +302,16 @@ const tabs = computed<{ label: string, value: PersonTab, count?: number }[]>(() 
 
 const canCentre = computed(() => p.value.n !== ui.fanRoot.value)
 const canShow = computed(() => route.path !== '/' || !ui.inFan(p.value))
+
+/** Whether there is a line to show: a parent of the start is one step away, and living. */
+const hasLine = computed(() => !p.value.living && p.value.n > 1)
+
+/** To the line of descent, on the Family tab. Scrolls this panel's own box and nothing around it. */
+async function showLine() {
+  ui.personTab.value = 'family'
+  await nextTick()
+  if (body.value && descent.value) body.value.scrollBy(0, descent.value.getBoundingClientRect().top - body.value.getBoundingClientRect().top - 16)
+}
 
 const facts = computed(() => personBrief(p.value, family.value))
 
