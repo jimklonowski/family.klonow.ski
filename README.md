@@ -82,6 +82,33 @@ the Updates page. A PDF is made in the reader's browser, so each device remember
 update its copy holds (`usePdfMark`, in the browser's own storage) and the download button says
 when the site has moved on since. Add an entry to that log whenever the content changes.
 
+### Cards over the prose
+
+A word in a story, an event or a document's caption can have a card behind it: rest the mouse on
+it, or tap it, and the card opens over the page (`NotePop`). A click keeps it open; a card can hold
+words with cards of their own. Any text that may carry these links has to be shown with
+`FamilyRich` (or `plainText`), never printed as it is stored.
+There are four kinds, and the research folder writes all of them:
+
+| Card | Written in the research folder as | Shows |
+|---|---|---|
+| A note | an entry in `site/notes.mjs` | what an old word, trade, company or kind of record was |
+| A place | `then`, `now` and `match` on a place in `site/facts.mjs` | a small map, what the place was called and was like then, and what is there today (also on the Places page) |
+| Money | `[[$@1925|$12 a week]]` or `[[$40@1910|forty dollars]]` in the prose | the amount in today's dollars |
+| A person | nothing: every `[[A-4|name]]` link has one | dates, the other names the records use (`names` in the facts) and how the story opens; a click still opens the panel |
+
+A note or a place lists the words that stand for it (`match`). The site dots the first mention
+of each in every text, so most prose needs no markup; `[[note:id|words]]` and
+`[[place:id|words]]` mark a mention by hand. The research build stops on a link that points at
+nothing, and the site shows any link it does not know as plain words.
+
+Today's dollars come from the price table in `app/utils/money.ts` (US consumer prices from 1800,
+from the Federal Reserve Bank of Minneapolis). It needs one line a year: the comment there says
+how, and a test fails when the year named in it and the table disagree.
+
+Markup the deployed site does not know yet is printed as written. When prose starts using a new
+kind of link, deploy the app first and push the content second.
+
 Then, from here, upload the data and the images it names:
 
 ```sh

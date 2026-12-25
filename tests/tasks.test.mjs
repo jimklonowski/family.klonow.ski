@@ -45,12 +45,12 @@ test('only a numbered list numbers its tasks, by their place in it', () => {
 
 test('`code` is kept whole: an asterisk in a search term is not emphasis', () => {
   const { people } = exampleFamily()
-  assert.deepEqual(richSegments('Last name `Exampl*`, then `*ample`.', people), [
+  assert.deepEqual(richSegments('Last name `Exampl*`, then `*ample`.', { people }), [
     { kind: 'text', text: 'Last name ' },
     { kind: 'code', text: 'Exampl*' },
     { kind: 'text', text: ', then ' },
     { kind: 'code', text: '*ample' },
     { kind: 'text', text: '.' }
   ])
-  assert.deepEqual(richSegments('**Bold**, *em*, [[A-4|Otto]] and `a file.jpg`', people).map(s => s.kind), ['bold', 'text', 'em', 'text', 'person', 'text', 'code'])
+  assert.deepEqual(richSegments('**Bold**, *em*, [[A-4|Otto]] and `a file.jpg`', { people }).map(s => s.kind), ['bold', 'text', 'em', 'text', 'person', 'text', 'code'])
 })

@@ -29,8 +29,10 @@ export interface Person {
   surname: string
   sex: 'M' | 'F' | ''
   living: boolean
-  /** Other spellings, for the search box only. */
+  /** Other spellings, for the search box only: a bag of words, not a list to show. */
   aka: string
+  /** Other names and spellings the records use, each fit to show: "Otho", "O. Exemple". */
+  names?: string[]
   b: string
   /** Place id of the birth. */
   bp: string
@@ -42,7 +44,11 @@ export interface Person {
   by: number | null
   dy: number | null
   years: string
-  /** Prose with `[[A-4|Leonard]]` links, `**bold**` and `*em*`. */
+  /**
+   * Prose with `**bold**`, `*em*` and links: `[[A-4|Leonard]]` to a person, `[[note:cooper|a
+   * cooper]]` to a note, `[[place:there|There]]` to a place, and `[[$12@1925|$12]]` for an amount
+   * of US dollars in a year (`[[$@1925|$12 a week]]` reads the amount from the words).
+   */
   story: string
   note: string
   family: string
@@ -50,10 +56,23 @@ export interface Person {
   need: string
 }
 
+/** A place at one time: what it was called and what it was like. */
+export interface PlaceTime {
+  /** When "then" is, where it helps: "In the 1880s". */
+  when?: string
+  name: string
+  text: string
+}
+
 export interface Place {
   id: string
   name: string
   note: string
+  /** The place in the family's time, and today: its card in prose and on the Places page. */
+  then?: PlaceTime
+  now?: PlaceTime
+  /** Names that open the place's card where prose mentions them (see `Note.match`). */
+  match?: string[]
   approx: boolean
   /** Map coordinates, in the map's own units (see FamilyMap). */
   px: number
@@ -65,6 +84,31 @@ export interface Place {
   /** Indexes into `events`. */
   events: number[]
   count: number
+}
+
+/**
+ * Something the prose mentions and a reader may not know: an old word, a trade, a company, a kind
+ * of record. The research folder's site/notes.mjs writes them; the site shows one as a card over
+ * the word (NotePop).
+ */
+export interface Note {
+  id: string
+  /** What sort of thing it is, in the research folder's own terms: `word`, `trade`, `company`. */
+  kind: string
+  /** The same as the card's label: "Word", "Trade", "Company". */
+  label: string
+  title: string
+  /** The word as the records write it: in the record's own language, for a translated title. */
+  also: string
+  /** Prose, marked up like a story. */
+  text: string
+  /**
+   * Words that open this note where prose mentions them, without being marked: the first mention
+   * in each text. Prose can also name a note outright, as `[[note:id|the words]]`.
+   */
+  match: string[]
+  /** Somewhere to read more. */
+  more?: { label: string, url: string }
 }
 
 export interface FamilyEvent {
@@ -280,6 +324,8 @@ export interface Family {
   research?: Research
   /** What has changed, newest first: the Updates page. Absent from data built before the log. */
   updates?: FamilyUpdate[]
+  /** The notes behind the dotted words, by id. Absent from data built before there were any. */
+  notes?: Record<string, Note>
   /** Who the tree can start from, when there is more than one; the first is the data as written. */
   siblings?: Sibling[]
   /** The world map's land outlines, as SVG path data in the same units as a place's px/py. */

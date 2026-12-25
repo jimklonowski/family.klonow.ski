@@ -49,7 +49,7 @@ export function bookDefinition({ family, edition, palette, images }: BookInput) 
 
   /** The research folder's prose as runs of text. In the book a person's name goes to their entry. */
   function runs(text: string): Node[] {
-    return richSegments(text, people).map((s): Node => {
+    return richSegments(text, family).map((s): Node => {
       if (s.kind === 'bold') return { text: s.text, bold: true, color: palette.ink }
       if (s.kind === 'em') return { text: s.text, italics: true }
       if (s.kind === 'person' && whole) return { text: s.text, linkToDestination: `person-${s.person}` }
@@ -386,8 +386,8 @@ export function bookDefinition({ family, edition, palette, images }: BookInput) 
     const words: Node[] = [
       { text: a.title, style: 'eventTitle' },
       { text: [a.kind, a.year].filter(Boolean).join('  ·  '), style: 'small', margin: [0, 1, 0, 5] },
-      ...(a.caption ? [{ text: a.caption, style: 'fine', color: palette.body } as Node] : []),
-      ...(a.look ? [label('What to look for', { margin: [0, 4, 0, 2] }), { text: a.look, style: 'fine' } as Node] : []),
+      ...(a.caption ? [{ text: runs(a.caption), style: 'fine', color: palette.body } as Node] : []),
+      ...(a.look ? [label('What to look for', { margin: [0, 4, 0, 2] }), { text: runs(a.look), style: 'fine' } as Node] : []),
       ...(about.length
         ? [{ text: about.flatMap((p, i): Node[] => [i ? ', ' : '', { text: p.short, linkToDestination: `person-${p.id}` }]), style: 'caption', margin: [0, 3, 0, 0] } as Node]
         : []),

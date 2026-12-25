@@ -47,7 +47,10 @@
             v-if="a.caption"
             class="read read-sm mt-3"
           >
-            {{ a.caption }}
+            <FamilyRich
+              :text="a.caption"
+              inline
+            />
           </p>
           <div
             v-if="a.look"
@@ -57,7 +60,10 @@
               What to look for
             </p>
             <p class="read read-sm">
-              {{ a.look }}
+              <FamilyRich
+                :text="a.look"
+                inline
+              />
             </p>
           </div>
           <FamilyTags

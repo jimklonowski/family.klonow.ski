@@ -48,9 +48,11 @@ const NAV = SITE_PAGES.flatMap(p => (p.nav ? [{ label: p.nav, to: p.path }] : []
 
 const { data: family, error, refresh } = useFamily()
 const ui = useFamilyUi()
+const openNotes = useOpenNotes()
 
-// Escape closes the panel (the document viewer, a modal, takes the key first when it is open).
+// Escape closes the panel (the document viewer, a modal, takes the key first when it is open,
+// and so does a card over the prose: the key shuts the card and leaves the panel).
 useEventListener('keydown', (e: KeyboardEvent) => {
-  if (e.key === 'Escape' && ui.artifactIndex.value < 0 && ui.personId.value) ui.closePerson()
+  if (e.key === 'Escape' && ui.artifactIndex.value < 0 && !openNotes.value && ui.personId.value) ui.closePerson()
 })
 </script>

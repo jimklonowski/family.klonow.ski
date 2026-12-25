@@ -59,6 +59,10 @@
         >
           The marker is approximate: the exact place is not yet known.
         </p>
+        <PlaceTimes
+          :place="place"
+          class="mt-4"
+        />
         <template
           v-for="group in groups"
           :key="group.title"

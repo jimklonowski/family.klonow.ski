@@ -283,18 +283,7 @@ const tabs = computed<{ label: string, value: PersonTab, count?: number }[]>(() 
 const canCentre = computed(() => p.value.n !== ui.fanRoot.value)
 const canShow = computed(() => route.path !== '/' || !ui.inFan(p.value))
 
-const placeName = (id: string) => family.value.places[id]?.name ?? ''
-
-const facts = computed(() => {
-  const x = p.value
-  const out: [string, string][] = []
-  if (x.b) out.push(['Born', `${x.b}${x.bp ? `, ${x.bpNote || placeName(x.bp)}` : ''}`])
-  else if (x.bp && !x.living) out.push(['Born', x.bpNote || placeName(x.bp)])
-  if (x.d) out.push(['Died', `${x.d}${x.dp ? `, ${placeName(x.dp)}` : ''}`])
-  if (x.bur) out.push(['Buried', placeName(x.bur)])
-  if (x.lived.length) out.push(['Lived', x.lived.map(placeName).join('; ')])
-  return out
-})
+const facts = computed(() => personBrief(p.value, family.value))
 
 // Ahnentafel arithmetic: the father of n is 2n, the mother 2n+1; a couple is an even number and
 // the odd one after it; their child in this tree is n halved.

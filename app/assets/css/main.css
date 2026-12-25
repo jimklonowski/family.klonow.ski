@@ -65,6 +65,20 @@
   }
   .plink:hover, .plink:focus-visible { color: var(--color-accent); text-decoration-color: var(--color-accent); }
 
+  /* Words with a card behind them (NotePop): a definition, a place, an amount in today's money.
+     Dotted where a person's name is ruled, so the two read apart. */
+  .nlink {
+    text-decoration: underline dotted;
+    text-decoration-color: var(--color-muted);
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 3px;
+    cursor: help;
+  }
+  .nlink:hover, .nlink:focus-visible, .nlink[aria-expanded="true"] { color: var(--color-accent); text-decoration-color: var(--color-accent); }
+  @media print {
+    .nlink { text-decoration: none; }
+  }
+
   /* An svg the reader drags and zooms (the fan, the map): usePanZoom drives its viewBox. */
   .panzoom {
     display: block;
