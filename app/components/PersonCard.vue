@@ -10,6 +10,11 @@
         <span class="block font-serif text-read-sm text-dim">{{ shortRelation(person) }}<template v-if="lifespan(person)"> · {{ lifespan(person) }}</template></span>
       </div>
     </div>
+    <SayIt
+      :ids="person.say"
+      named
+      class="mt-2"
+    />
     <dl
       v-if="brief.length"
       class="mt-2 grid grid-cols-[2.75rem_1fr] gap-x-3 gap-y-0.5 font-serif text-read-sm"

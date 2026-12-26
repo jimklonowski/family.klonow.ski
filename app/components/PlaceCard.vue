@@ -3,6 +3,11 @@
     <h3 class="font-serif text-title leading-snug font-semibold text-hi">
       {{ place.name }}
     </h3>
+    <SayIt
+      :ids="place.say"
+      named
+      class="mt-1"
+    />
     <PlaceLocator
       :place="place"
       class="mt-2"

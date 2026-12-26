@@ -92,6 +92,22 @@
             inline
           />
         </div>
+        <template v-if="p.say?.length || origin">
+          <h3 class="tui-label mt-5 mb-1.5">
+            The name
+          </h3>
+          <SayIt
+            :ids="p.say"
+            named
+          />
+          <div
+            v-if="origin"
+            class="read read-sm mt-2"
+            data-origin
+          >
+            <FamilyRich :text="origin" />
+          </div>
+        </template>
         <template v-if="facts.length">
           <h3 class="tui-label mt-5 mb-1.5">
             In brief
@@ -314,6 +330,8 @@ async function showLine() {
 }
 
 const facts = computed(() => personBrief(p.value, family.value))
+/** Where the surname comes from. */
+const origin = computed(() => (p.value.origin ? family.value.origins?.[p.value.origin] : undefined))
 
 // Ahnentafel arithmetic: the father of n is 2n, the mother 2n+1; a couple is an even number and
 // the odd one after it; their child in this tree is n halved.

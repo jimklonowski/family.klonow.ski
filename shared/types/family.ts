@@ -33,6 +33,10 @@ export interface Person {
   aka: string
   /** Other names and spellings the records use, each fit to show: "Otho", "O. Exemple". */
   names?: string[]
+  /** The hard words of their name: ids in `Family.say`. */
+  say?: string[]
+  /** Where their surname comes from: an id in `Family.origins`. */
+  origin?: string
   b: string
   /** Place id of the birth. */
   bp: string
@@ -73,6 +77,8 @@ export interface Place {
   now?: PlaceTime
   /** Names that open the place's card where prose mentions them (see `Note.match`). */
   match?: string[]
+  /** How to say its name: ids in `Family.say`. */
+  say?: string[]
   approx: boolean
   /** Map coordinates, in the map's own units (see FamilyMap). */
   px: number
@@ -107,8 +113,21 @@ export interface Note {
    * in each text. Prose can also name a note outright, as `[[note:id|the words]]`.
    */
   match: string[]
+  /** How to say its old words: ids in `Family.say`. */
+  say?: string[]
   /** Somewhere to read more. */
   more?: { label: string, url: string }
+}
+
+/** How to say a hard name, place or word: a guide for an English reader, and a clip or two. */
+export interface SayWord {
+  word: string
+  /** "Polish", "German". */
+  lang: string
+  /** The guide, the stressed part in capitals: "kloh-NOFF-skee". */
+  say: string
+  /** The clips by voice: paths the gated /evidence route serves. A language may have one only. */
+  clips: { woman?: string, man?: string }
 }
 
 export interface FamilyEvent {
@@ -363,6 +382,10 @@ export interface Family {
   updates?: FamilyUpdate[]
   /** The notes behind the dotted words, by id. Absent from data built before there were any. */
   notes?: Record<string, Note>
+  /** How to say the hard words, by id. Absent from data built before there were any. */
+  say?: Record<string, SayWord>
+  /** Where the surnames come from, by id: prose like a story's. */
+  origins?: Record<string, string>
   /** Who the tree can start from, when there is more than one; the first is the data as written. */
   siblings?: Sibling[]
   /** The world map's land outlines, as SVG path data in the same units as a place's px/py. */

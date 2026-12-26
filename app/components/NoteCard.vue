@@ -9,6 +9,11 @@
     >
       {{ note.also }}
     </p>
+    <SayIt
+      :ids="note.say"
+      named
+      class="mt-1.5"
+    />
     <div class="read read-sm mt-1.5">
       <FamilyRich
         :text="note.text"

@@ -12,6 +12,9 @@
 // as evidence/thumbs/<name>, and the copy of family.json that is uploaded names them that way, so
 // every picture is served by the one gated /evidence route.
 //
+// The clips of how the names are said (site/say/*.mp3 there) go up the same way, as
+// evidence/say/<name>.
+//
 // Only what has changed since the last push goes up. The bucket keeps a record of that push
 // (MANIFEST: each key and the SHA-256 of its file), read first and written last, so it is true of
 // that bucket whichever machine pushes. Add --all to upload everything whatever the record says
@@ -29,6 +32,7 @@ const BUCKET = 'family-klonow-ski-content'
 // Outside evidence/ and not family.json, so no route serves it.
 const MANIFEST = 'push-manifest.json'
 const TYPES = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif' }
+const SOUND = 'audio/mpeg'
 
 const mode = process.argv.includes('--remote') ? '--remote' : process.argv.includes('--local') ? '--local' : null
 if (!mode) {
@@ -79,8 +83,22 @@ for (const artifact of family.artifacts) {
     artifact.thumb = `evidence/thumbs/${name}`
   }
 }
+// A clip that is made again keeps its name, so its address carries a piece of its hash: a reader's
+// browser then never plays the old one from its cache.
+for (const word of Object.values(family.say ?? {})) {
+  for (const [who, src] of Object.entries(word.clips)) {
+    const file = join(source, src)
+    if (!existsSync(file)) {
+      missing.push(src)
+      continue
+    }
+    const key = `evidence/say/${basename(src)}`
+    images.push({ key, file, type: SOUND })
+    word.clips[who] = `${key}?v=${createHash('sha256').update(readFileSync(file)).digest('hex').slice(0, 8)}`
+  }
+}
 if (missing.length) {
-  console.error(`family.json names files that are missing or not images:\n  ${missing.join('\n  ')}`)
+  console.error(`family.json names files that are missing or of the wrong kind:\n  ${missing.join('\n  ')}`)
   process.exit(1)
 }
 
@@ -163,6 +181,6 @@ const unchanged = uploads.length - changed.length
 if (!changed.length) console.log(`Nothing has changed since the last push: ${uploads.length} files already in ${BUCKET} ${mode}, from ${source}`)
 else console.log(`\n${changed.length - failed} of ${changed.length} uploaded (${(bytes / 1048576).toFixed(1)} MB) to ${BUCKET} ${mode}, ${unchanged} unchanged, from ${source}`)
 // Not uploaded on purpose: anything in the evidence folder that family.json does not name.
-const extra = existsSync(join(source, 'evidence')) ? readdirSync(join(source, 'evidence'), { recursive: true }).filter(f => TYPES[extname(String(f)).toLowerCase()]).length - (images.length - thumbNames.size) : 0
+const extra = existsSync(join(source, 'evidence')) ? readdirSync(join(source, 'evidence'), { recursive: true }).filter(f => TYPES[extname(String(f)).toLowerCase()]).length - (images.filter(i => i.type !== SOUND).length - thumbNames.size) : 0
 if (extra > 0) console.log(`${extra} image(s) in evidence/ are not named by family.json and were left out.`)
 process.exit(failed || unrecorded ? 1 : 0)

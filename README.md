@@ -139,6 +139,16 @@ The research build also makes a small copy of each image (it needs ImageMagick's
 path). The push uploads them as `evidence/thumbs/<name>`; the grids show those and the lightbox the
 full scan. Without them the grids fall back to the full images.
 
+### How to say a name, and where it comes from
+
+The research folder's `site/say.mjs` lists the hard names, places and old words, each with a guide
+for an English reader. `site/make-say.py` there makes a clip of each in a woman's and a man's voice
+(one voice where the language has only one), on that computer and with no online service. `SayIt`
+shows them on the cards and in a person's panel. The push uploads the clips as
+`evidence/say/<word>-<voice>.mp3`, and names each with a piece of its hash, so a clip that is made
+again is heard at once. `site/origins.mjs` there says where the surnames come from; the panel shows
+it under "The name".
+
 ### Brothers and sisters
 
 The tree starts at one person, and the same ancestors are every sibling's. The research folder's
@@ -182,7 +192,7 @@ The list of records still to collect is left out of both.
 | `pnpm build` | Builds for Cloudflare Workers |
 | `pnpm preview` | Builds, then runs the Worker locally with wrangler |
 | `pnpm deploy` | Checks, builds and deploys |
-| `pnpm content:push:local` / `:remote` | Uploads `family.json` and the document images |
+| `pnpm content:push:local` / `:remote` | Uploads `family.json`, the document images and the clips |
 | `pnpm og` | Draws the link-preview pictures into `public/og/` |
 
 ## First-time setup
