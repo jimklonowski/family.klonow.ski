@@ -21,7 +21,7 @@ this repository: the code is here, the content is not.
 | The lives | `app/utils/lifelines.ts`, `LifeLines`, `DecadeBars` | On the Timeline page: every dated life as a line on one axis of years, and a bar for each decade's events. Worked out in the browser from the years in the data; living people are never drawn. |
 | How sure a line is | `app/utils/descent.ts`, `DescentLine` | On a person's Family tab: each parent between them and the start of the tree, and the weakest link. A person's `confidence` is the grade of the step that reaches them, by the research folder's own rule. |
 | The map's years | `app/utils/mapYears.ts`, `MapYears` | The slider and play button under the map. Places come from the dates of births, deaths and events; the crossings from `years` on each journey in the research folder's `site/facts.mjs`, the year by which each leg had been made. |
-| The search | `app/utils/search.ts`, `SiteSearch`, `app/pages/search.vue` | The header's field and the Search page: every word the pages show (a person's story, a document's caption and what to look for in it, the timeline, the places, the notes, the summary, the updates, the tasks), searched in the browser from the data the page already holds. A word finds the words that start with it, without accents; words in quotes stand together. A result opens the thing itself, or the page it is on, scrolled to it (`?at=<element id>`, `useArriveAt`). Something new in the data is found only once `searchIndex` lists it. |
+| The search | `app/utils/search.ts`, `SiteSearch`, `app/pages/search.vue` | The header's field and the Search page: every word the pages show (a person's story, a document's caption, what to look for in it and its transcription, the timeline, the places, the notes, the summary, the updates, the tasks), searched in the browser from the data the page already holds. A word finds the words that start with it, without accents; words in quotes stand together. A result opens the thing itself, or the page it is on, scrolled to it (`?at=<element id>`, `useArriveAt`). Something new in the data is found only once `searchIndex` lists it. |
 | The PDF | `app/pdf/`, `usePdf` | The summary, or the whole site as a book, made in the reader's browser with `pdfmake`. Nothing is sent to a server. |
 
 Why the content is in a bucket and not in `public/`: Cloudflare serves the files in
@@ -93,6 +93,11 @@ how to get a better picture where this one is a screenshot or a small copy (`BET
 Artifacts page can list those alone). A new document needs a line in
 that file's `LINKS` for its address; the rest follows from its name and its credit. The research build
 lists the documents that no rule covers and those with no link.
+
+The words of a document (`artifacts[].transcript`, from `site/transcripts/` there: one text file per
+record, the format in the README beside them) are folded under its caption in the viewer
+(`ArtifactTranscript`), with a translation where the record is not in English, and the search reads
+them. `node site/transcripts.mjs` there checks them and lists the documents that have none.
 
 ### Cards over the prose
 

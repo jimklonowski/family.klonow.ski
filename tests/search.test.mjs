@@ -96,6 +96,21 @@ test('a result quotes prose as the page shows it, and says which tab of a person
   assert.equal(list.where, '')
 })
 
+test('the words of a document are searched, and a find there says so', () => {
+  const family = library()
+  family.artifacts[0].transcript = { covers: 'The whole page.', language: 'Swedish', text: 'Hu Ida\n* torpare [struck out: dräng] [?]', english: 'Wife Ida\n* crofter [struck out: farmhand]' }
+  const [english] = find(family, 'crofter')
+  assert.equal(english.entry.title, 'A passenger list')
+  assert.equal(english.where, 'Transcription')
+  assert.equal(english.transcript, true)
+  assert.equal(quoted(english), 'Wife Ida\n* [crofter] [struck out: farmhand]', 'plain text: nothing in it is markup')
+  assert.equal(find(family, 'drang')[0].where, 'As written')
+  assert.equal(find(family, 'one line')[0].transcript, undefined)
+  // A record in English has the one text.
+  family.artifacts[1].transcript = { covers: 'All of it.', language: 'English', text: 'Undertaker: J. Mould' }
+  assert.equal(searchFamily(searchIndex({ ...family }), 'undertaker')[0].where, 'Transcription')
+})
+
 test('a long text is quoted around the word, cut at spaces', () => {
   const family = library()
   family.people['A-4'].story = `${'One two three four five six seven eight nine ten. '.repeat(20)}Then the zeppelin came. ${'More words follow after it. '.repeat(20)}`

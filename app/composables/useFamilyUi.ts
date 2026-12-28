@@ -16,6 +16,8 @@ export function useFamilyUi() {
   const artifactIndex = useState<number>('ui-artifact', () => -1)
   /** The documents Previous and Next step through, as indexes like `artifactIndex`; all of them when empty. */
   const artifactAmong = useState<number[]>('ui-artifact-among', () => [])
+  /** Whether a document's transcription is unfolded: kept from one document to the next. */
+  const transcriptOpen = useState<boolean>('ui-transcript', () => false)
   /** The place picked on the map, or ''. */
   const placeId = useState<string>('ui-place', () => '')
   /** Bumped to ask the map to fly to `placeId`. */
@@ -94,7 +96,7 @@ export function useFamilyUi() {
     if (family.value?.notes?.[id]) noteId.value = id
   }
 
-  return { personId, personTab, person, fanRoot, artifactIndex, placeId, placeFly, noteId, openNote, openPerson, closePerson, inFan, setRoot, showInTree, centreOn, openArtifact, stepArtifact, closeArtifact, goPlace }
+  return { personId, personTab, person, fanRoot, artifactIndex, transcriptOpen, placeId, placeFly, noteId, openNote, openPerson, closePerson, inFan, setRoot, showInTree, centreOn, openArtifact, stepArtifact, closeArtifact, goPlace }
 }
 
 /** The family's data on a page the layout only renders once it has loaded. */

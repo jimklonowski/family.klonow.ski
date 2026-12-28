@@ -73,6 +73,10 @@
             :people="a.people"
             class="mt-3"
           />
+          <ArtifactTranscript
+            :artifact="a"
+            class="mt-4"
+          />
           <ArtifactOrigin
             :artifact="a"
             class="mt-5"

@@ -189,6 +189,21 @@ export interface ArtifactSource {
   added?: string
 }
 
+/**
+ * The words of a document (site/transcripts/ there). Plain text, line for line, with no markup:
+ * [square brackets] are the transcriber's, and [?] a doubtful reading.
+ */
+export interface Transcript {
+  /** Which part of the document this is: "The whole certificate", "The family's entry, no. 13". */
+  covers: string
+  language: string
+  text: string
+  /** A translation, when the record is not in English. */
+  english?: string
+  /** Readings that could be otherwise, each with why. */
+  doubts?: string[]
+}
+
 export interface Artifact {
   i: number
   file: string
@@ -206,6 +221,8 @@ export interface Artifact {
   line: LineId | null
   /** Absent from data built before the research folder wrote it. */
   source?: ArtifactSource
+  /** Absent for a photograph with no words, and from data built before there were any. */
+  transcript?: Transcript
 }
 
 export interface WantedDocument {

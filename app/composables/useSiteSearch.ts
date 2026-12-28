@@ -30,13 +30,14 @@ export function useSiteSearch() {
 
   /**
    * Open what a result found: a person's panel on the tab that holds the words, a document in the
-   * viewer (Previous and Next stay among the documents of `among`), a note's card, or the page
-   * the thing is on, scrolled to it.
+   * viewer (Previous and Next stay among the documents of `among`; its transcription unfolded when
+   * that is where the words are), a note's card, or the page the thing is on, scrolled to it.
    */
   async function open(hit: SearchHit, among: readonly SearchHit[] = []) {
     const { kind, id } = hit.entry
     if (kind === 'person') openPerson(id as PersonId, hit.tab)
     else if (kind === 'document') {
+      if (hit.transcript) ui.transcriptOpen.value = true
       ui.openArtifact(Number(id), among.filter(h => h.entry.kind === 'document').map(h => Number(h.entry.id)))
     }
     else if (kind === 'place') await ui.goPlace(id)

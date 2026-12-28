@@ -34,6 +34,8 @@ interface SearchField {
   hidden?: boolean
   /** For a person: the tab of their panel that holds these words. */
   tab?: 'story' | 'family' | 'sources' | 'find'
+  /** For a document: these words are in its transcription, which the viewer keeps folded. */
+  transcript?: boolean
 }
 
 /** One thing a search can find. `fields[0]` is its title. */
@@ -64,6 +66,8 @@ export interface SearchHit {
   snippet: Marked[]
   /** For a person: the tab the words are on. */
   tab?: SearchField['tab']
+  /** For a document: the words are in its transcription. */
+  transcript?: boolean
 }
 
 // Letters that Unicode does not take apart into a plain letter and an accent, and the curly
@@ -243,7 +247,8 @@ export function searchFamily(index: readonly SearchEntry[], query: string, optio
       title: markTerms(title.text, title.folded, terms),
       where: quoted >= 0 ? field!.label : '',
       snippet: field ? excerpt(field, terms, quoted >= 0 ? held[quoted]!.at : 0, size) : [],
-      tab: quoted >= 0 ? field!.tab : undefined
+      tab: quoted >= 0 ? field!.tab : undefined,
+      transcript: quoted >= 0 ? field!.transcript : undefined
     })
   }
 
@@ -286,6 +291,11 @@ export function searchIndex(family: Family): SearchEntry[] {
     const t = plain(text)
     return { label, text: t, folded: foldSame(t), weight, ...more }
   }
+  /** A transcription is plain text: an asterisk or a bracket in it is on the page, not markup. */
+  const words = (label: string, text: string | undefined, weight: number): SearchField => {
+    const t = (text ?? '').normalize('NFC')
+    return { label, text: t, folded: foldSame(t), weight, transcript: true }
+  }
   /** The title first, then the fields that have words. */
   const entry = (kind: SearchKind, id: string, title: string, meta: string, line: LineId | null, weight: number, fields: SearchField[]): SearchEntry => {
     const head = field('', title, weight)
@@ -319,6 +329,8 @@ export function searchIndex(family: Family): SearchEntry[] {
       field('What to look for', a.look, 5),
       field('', [a.kind, a.year].filter(Boolean).join(' '), 4, { hidden: true }),
       field('', names(a.people), 3, { hidden: true }),
+      words('Transcription', a.transcript?.english ?? a.transcript?.text, 4),
+      words('As written', a.transcript?.english ? a.transcript.text : '', 3.5),
       field('What it is', [s?.type, s?.form].filter(Boolean).join('. '), 3),
       field('Where it was found', [s?.where, a.credit].filter(Boolean).join('. '), 2),
       field('To find it again', s?.find, 2),
