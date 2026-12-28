@@ -1,5 +1,5 @@
 // What the reader has open, shared by every page: the person panel, the fan's centre, the
-// document viewer, the place picked on the map. Kept in useState so it survives moving between
+// document viewer, the place picked on the map, a note opened from the search. Kept in useState so it survives moving between
 // pages (open a person on the timeline, press "Show in the tree", and the panel is still there).
 
 export type PersonTab = 'story' | 'family' | 'sources' | 'find'
@@ -20,6 +20,8 @@ export function useFamilyUi() {
   const placeId = useState<string>('ui-place', () => '')
   /** Bumped to ask the map to fly to `placeId`. */
   const placeFly = useState<number>('ui-place-fly', () => 0)
+  /** The note shown by itself (NoteModal), or '': one the search found, with no prose around it. */
+  const noteId = useState<string>('ui-note', () => '')
 
   const person = computed(() => (personId.value ? family.value?.people[personId.value] : undefined))
 
@@ -87,7 +89,12 @@ export function useFamilyUi() {
     await navigateTo('/places')
   }
 
-  return { personId, personTab, person, fanRoot, artifactIndex, placeId, placeFly, openPerson, closePerson, inFan, setRoot, showInTree, centreOn, openArtifact, stepArtifact, closeArtifact, goPlace }
+  /** Show a note's card by itself. */
+  function openNote(id: string) {
+    if (family.value?.notes?.[id]) noteId.value = id
+  }
+
+  return { personId, personTab, person, fanRoot, artifactIndex, placeId, placeFly, noteId, openNote, openPerson, closePerson, inFan, setRoot, showInTree, centreOn, openArtifact, stepArtifact, closeArtifact, goPlace }
 }
 
 /** The family's data on a page the layout only renders once it has loaded. */

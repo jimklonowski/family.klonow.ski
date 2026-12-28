@@ -102,6 +102,7 @@
             <div class="mt-5 space-y-9">
               <TaskCard
                 v-for="task in group.tasks"
+                :id="`task-${task.id}`"
                 :key="task.id"
                 :task="task"
                 :n="numbers[task.id]"
@@ -311,6 +312,12 @@ const lines = computed<{ label: string, value: LineId | 'all', count: number }[]
   { label: 'All', value: 'all', count: tasksShown(family.value, {}).length },
   ...LINE_IDS.map(id => ({ label: family.value.lines[id].name, value: id, count: tasksShown(family.value, { line: id }).length }))
 ])
+
+// A search result leads to one task (`?at=task-<id>`): in the list, on every line.
+useArriveAt(() => {
+  view.value = 'search'
+  line.value = 'all'
+})
 
 const shown = computed(() => tasksShown(family.value, { line: line.value, person: about.value?.id }))
 const groups = computed(() => (research.value?.groups ?? [])

@@ -56,6 +56,7 @@
         <ul>
           <li
             v-for="e in d.events"
+            :id="`event-${e.i}`"
             :key="e.i"
             class="mt-3 grid gap-x-5 gap-y-1 sm:grid-cols-[7rem_1fr]"
             :class="[kinClass(e.line), e.story ? 'kin-border border border-l-5 border-line bg-raised px-4 py-4' : 'kin-border border-l-3 py-2 pl-4']"
@@ -98,6 +99,13 @@ const family = useLoadedFamily()
 
 const mode = ref<'stories' | 'all' | 'lives'>('stories')
 const line = ref<'all' | LineId>('all')
+
+// A search result leads to one event (`?at=event-12`): among all of them, on every line, and
+// clear of the decade's heading, which sticks to the top.
+useArriveAt(() => {
+  mode.value = 'all'
+  line.value = 'all'
+}, 56)
 
 const modes = computed(() => [
   { label: 'Stories', value: 'stories' as const, count: family.value.events.filter(e => e.story).length },

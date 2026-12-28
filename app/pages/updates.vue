@@ -115,13 +115,16 @@ const ENTRY_UI = {
   dotInner: 'size-1.5 rounded-none'
 }
 
-// `id` lands on the entry's <article>, and is how the slots find their update again.
+// `id` lands on the entry's <article>, and is how the slots find their update again. It is also
+// where a search result leads (`?at=<id>`: useArriveAt, below).
 const versions = computed<(ChangelogVersionProps & { id: string })[]>(() => updates.value.map(u => ({
   id: u.id,
   title: u.title,
   date: u.date,
   ui: { ...ENTRY_UI, dotInner: `${ENTRY_UI.dotInner} ${missingIds.value.has(u.id) ? 'bg-accent' : 'bg-muted'}` }
 })))
+
+useArriveAt()
 
 type Version = ChangelogVersionProps & { id?: string }
 const entry = (v: Version) => byId.value.get(v.id ?? '')!

@@ -120,6 +120,9 @@ const stats = computed<[number, string][]>(() => {
   return [[s.people, 'people'], [s.generations, 'generations'], [s.earliest, 'earliest date'], [s.documents, 'documents in the library']]
 })
 
+// A search result leads to a chapter (`?at=chapter-short`).
+useArriveAt()
+
 function go(id: string) {
   document.getElementById(`chapter-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }

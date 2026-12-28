@@ -55,6 +55,17 @@
   .read-sm { font-size: var(--text-read-sm); line-height: 1.5; }
   .read-lg { font-size: var(--text-read-lg); line-height: 1.62; }
 
+  /* What a search result led to (useArriveAt): ringed for a moment, so the eye finds it. */
+  .arrived {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 6px;
+    animation: arrived 2.6s ease-out forwards;
+  }
+  @keyframes arrived {
+    0%, 60% { outline-color: var(--color-accent); }
+    100% { outline-color: transparent; }
+  }
+
   /* A person's name inside prose: opens their panel. Reads as text, not as a button. */
   .plink {
     text-decoration: underline;
