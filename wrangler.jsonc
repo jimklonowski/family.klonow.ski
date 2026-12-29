@@ -26,11 +26,6 @@
 		{
 			"binding": "CONTENT",
 			"bucket_name": "family-klonow-ski-content"
-		},
-		{
-			"bucket_name": "family-klonow-ski-content",
-			"binding": "family_klonow_ski_content",
-			"remote": true
 		}
 	],
 	// The brake on PIN guesses (server/utils/rateLimit.ts): 5 a minute per address. The period can
