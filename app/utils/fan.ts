@@ -11,6 +11,8 @@ import { clip, fanSurname, lifespan, personN } from './familyText.ts'
  * drawn all the same, so the whole of a long line shows, with a name only while one still fits.
  */
 export const FAN_DEPTH = 10
+/** The same on a phone, to start with: sixteen great-great-grandparents across the last ring. */
+export const FAN_PHONE_DEPTH = 4
 
 /** The sweep: 220 degrees, opening upward. Angles in degrees, 0 = east, clockwise positive (svg). */
 const A0 = -200
@@ -129,7 +131,7 @@ function generationsAbove(family: Family, p: Person): number {
  * sliver that had no name gets one. Without it (print, a picture) the names are set for the whole
  * chart on a page.
  */
-export function fanLayout(family: Family, centre: number, scale = Infinity) {
+export function fanLayout(family: Family, centre: number, scale = Infinity, maxRings = FAN_DEPTH) {
   const root = personN(family, centre) ?? personN(family, 1)!
   const rootN = root.n
   /** The smallest a name is drawn, and the smallest one is set to make it fit, in the chart's units. */
@@ -142,7 +144,7 @@ export function fanLayout(family: Family, centre: number, scale = Infinity) {
     const k = p.gen - root.gen
     if (k >= 0 && p.n >> k === rootN) deepest = Math.max(deepest, k)
   }
-  const rings = Math.min(FAN_DEPTH, Math.max(2, deepest + 1))
+  const rings = Math.min(maxRings, Math.max(2, deepest + 1))
 
   const wedges: FanWedge[] = []
   const stubs: FanStub[] = []
@@ -235,7 +237,7 @@ export function fanLayout(family: Family, centre: number, scale = Infinity) {
       wedges.push(wedge)
 
       // The fan stops here, and this line does not: say how much further it goes.
-      const generations = k === FAN_DEPTH ? generationsAbove(family, p) : 0
+      const generations = k === maxRings ? generationsAbove(family, p) : 0
       if (generations) {
         const [x, y] = polar(r1 + 16, mid)
         more.push({

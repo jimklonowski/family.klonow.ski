@@ -41,27 +41,38 @@
     >
       Nothing of this kind on this line yet.
     </p>
-    <div class="mt-4 columns-2 gap-3.5 md:columns-3 xl:columns-4 2xl:columns-5">
-      <button
-        v-for="a in shown"
-        :key="a.i"
-        type="button"
-        class="kin-border mb-3.5 block w-full break-inside-avoid border border-b-3 border-line bg-raised text-left transition-colors hover:border-line-accent"
-        :class="kinClass(a.line)"
-        @click="ui.openArtifact(a.i, shown.map(s => s.i))"
+    <!-- Columns of cards, each as tall as its picture. The documents are dealt to the columns
+         (inColumns) so the page reads across; each picture is given its size before it loads, so
+         the cards under it do not jump as it arrives. -->
+    <div class="mt-4 flex items-start gap-3.5">
+      <div
+        v-for="(column, c) in columns"
+        :key="c"
+        class="grid min-w-0 flex-1 gap-3.5"
       >
-        <img
-          loading="lazy"
-          decoding="async"
-          :src="artifactThumb(a)"
-          alt=""
-          class="block w-full"
+        <button
+          v-for="a in column"
+          :key="a.i"
+          type="button"
+          class="kin-border block w-full border border-b-3 border-line bg-raised text-left transition-colors hover:border-line-accent"
+          :class="kinClass(a.line)"
+          @click="ui.openArtifact(a.i, shown.map(s => s.i))"
         >
-        <span class="block px-3 py-2.5">
-          <b class="block font-serif text-read-sm leading-snug font-semibold text-hi">{{ a.title }}</b>
-          <small class="mt-0.5 block text-meta text-muted">{{ a.kind }}<template v-if="a.year"> · {{ a.year }}</template></small>
-        </span>
-      </button>
+          <img
+            loading="lazy"
+            decoding="async"
+            :src="artifactThumb(a)"
+            :width="a.source?.width"
+            :height="a.source?.height"
+            alt=""
+            class="block h-auto w-full"
+          >
+          <span class="block px-3 py-2.5">
+            <b class="block font-serif text-read-sm leading-snug font-semibold text-hi">{{ a.title }}</b>
+            <small class="mt-0.5 block text-meta text-muted">{{ a.kind }}<template v-if="a.year"> · {{ a.year }}</template></small>
+          </span>
+        </button>
+      </div>
     </div>
 
     <section class="mt-10">
@@ -125,6 +136,15 @@ const kinds = computed(() => {
   return [{ label: 'All', value: 'all', count: count('all') }, ...names.map(k => ({ label: k.split(' and ')[0]!, value: k, count: count(k) }))]
 })
 const shown = computed(() => artifactsShown(family.value, { kind: kind.value, line: line.value, ...only.value }))
+
+// As many columns as the window has room for: the same steps as the rest of the page's layout.
+const atMd = useMediaQuery('(min-width: 48rem)')
+const atXl = useMediaQuery('(min-width: 80rem)')
+const at2xl = useMediaQuery('(min-width: 96rem)')
+const columnCount = computed(() => (at2xl.value ? 5 : atXl.value ? 4 : atMd.value ? 3 : 2))
+/** A card's height as a multiple of its width: its picture's, and about a third more for its words. */
+const tall = (a: Artifact) => (a.source?.width && a.source.height ? a.source.height / a.source.width : 1.3) + 0.35
+const columns = computed(() => inColumns(shown.value, columnCount.value, tall))
 const improvableCount = computed(() => artifactsShown(family.value, { kind: kind.value, line: line.value, improvable: true }).length)
 
 const bys = computed(() => {

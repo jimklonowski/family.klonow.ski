@@ -28,69 +28,119 @@
       Nothing has been recorded here yet.
     </p>
 
-    <!-- Nuxt UI's changelog: a dated entry per change, down a rule. Its moving beam is off: it
-         follows the window's scroll, and here the page scrolls inside its own box. -->
-    <UChangelogVersions
-      v-else
-      :versions="versions"
-      :indicator-motion="false"
-      class="mt-9"
-      :ui="{ container: 'gap-y-9 sm:gap-y-10 lg:gap-y-11', indicator: 'bg-line' }"
-    >
-      <template #date="{ version }">
-        {{ formatDay(String(version.date), true) }}
-      </template>
-      <template #badge="{ version }">
-        <span class="tui-label border border-line px-1.5 py-px">{{ entry(version).kindLabel }}</span>
-        <span
-          v-if="isMissing(version)"
-          class="tui-label border border-accent px-1.5 py-px text-accent"
-        >Not in your PDF</span>
-      </template>
-      <template #body="{ version }">
-        <div class="read read-sm mt-2">
-          <FamilyRich :text="entry(version).text" />
-        </div>
-        <FamilyTags
-          :people="entry(version).people"
-          class="mt-3"
-        />
-        <div
-          v-if="documents(version).shown.length"
-          class="mt-3 flex flex-wrap items-end gap-2"
+    <template v-else>
+      <TuiTabs
+        v-model="kind"
+        :items="kinds"
+        cols="grid-cols-2 sm:grid-cols-3 lg:grid-cols-5"
+        class="mt-6"
+      />
+      <p class="mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-small text-dim">
+        <span>Open a title to read it.</span>
+        <button
+          type="button"
+          class="tap cursor-pointer text-accent underline underline-offset-2"
+          @click="openAll(!allOpen)"
         >
-          <button
-            v-for="a in documents(version).shown"
-            :key="a.i"
-            type="button"
-            class="block w-20 border border-line bg-raised transition-colors hover:border-line-accent sm:w-24"
-            :title="a.title"
-            @click="ui.openArtifact(a.i)"
+          {{ allOpen ? 'Close them all' : 'Open them all' }}
+        </button>
+      </p>
+
+      <!-- A day at a time, newest first, each change shut to its title: a page of every entry
+           in full was too long to find anything in. An entry's words and pictures are made when
+           it is opened. `id` is where a search result leads (`?at=<id>`: useArriveAt, below). -->
+      <section
+        v-for="day in days"
+        :key="day.date"
+        class="mt-7 max-w-3xl"
+      >
+        <h2 class="flex items-baseline gap-2.5 border-t-2 border-hi pt-2 font-serif text-title leading-tight font-semibold text-hi">
+          {{ formatDay(day.date) }}
+          <span class="text-meta font-normal text-muted">{{ day.entries.length }} {{ day.entries.length === 1 ? 'change' : 'changes' }}</span>
+        </h2>
+        <ul class="mt-1 divide-y divide-line-soft">
+          <li
+            v-for="u in day.entries"
+            :id="u.id"
+            :key="u.id"
           >
-            <img
-              loading="lazy"
-              decoding="async"
-              :src="artifactThumb(a)"
-              :alt="a.title"
-              class="block aspect-3/4 w-full object-cover object-top"
+            <details
+              class="group"
+              :open="opened.has(u.id)"
+              @toggle="setOpen(u.id, ($event.target as HTMLDetailsElement).open)"
             >
-          </button>
-          <NuxtLink
-            v-if="documents(version).more"
-            to="/artifacts"
-            class="tap self-center text-small text-accent underline underline-offset-2"
-          >and {{ documents(version).more }} more, under Artifacts</NuxtLink>
-        </div>
-      </template>
-    </UChangelogVersions>
+              <summary class="tap flex cursor-pointer list-none gap-2 py-2.5 select-none [&::-webkit-details-marker]:hidden">
+                <UIcon
+                  name="i-lucide-chevron-right"
+                  class="mt-1 size-4 shrink-0 text-muted transition-transform group-open:rotate-90"
+                />
+                <span class="min-w-0">
+                  <span class="block font-serif text-read-sm leading-snug font-semibold text-hi">{{ u.title }}</span>
+                  <span class="mt-1 flex flex-wrap gap-1.5">
+                    <span class="tui-label border border-line px-1.5 py-px">{{ u.kindLabel }}</span>
+                    <span
+                      v-if="missingIds.has(u.id)"
+                      class="tui-label border border-accent px-1.5 py-px text-accent"
+                    >Not in your PDF</span>
+                  </span>
+                </span>
+              </summary>
+              <div
+                v-if="opened.has(u.id)"
+                class="pb-4 pl-6"
+              >
+                <div class="read read-sm">
+                  <FamilyRich :text="u.text" />
+                </div>
+                <FamilyTags
+                  :people="u.people"
+                  class="mt-3"
+                />
+                <div
+                  v-if="documents(u).shown.length"
+                  class="mt-3 flex flex-wrap items-end gap-2"
+                >
+                  <button
+                    v-for="a in documents(u).shown"
+                    :key="a.i"
+                    type="button"
+                    class="block w-20 border border-line bg-raised transition-colors hover:border-line-accent sm:w-24"
+                    :title="a.title"
+                    @click="ui.openArtifact(a.i)"
+                  >
+                    <img
+                      loading="lazy"
+                      decoding="async"
+                      :src="artifactThumb(a)"
+                      :alt="a.title"
+                      class="block aspect-3/4 w-full object-cover object-top"
+                    >
+                  </button>
+                  <NuxtLink
+                    v-if="documents(u).more"
+                    to="/artifacts"
+                    class="tap self-center text-small text-accent underline underline-offset-2"
+                  >and {{ documents(u).more }} more, under Artifacts</NuxtLink>
+                </div>
+              </div>
+            </details>
+          </li>
+        </ul>
+      </section>
+      <p
+        v-if="!days.length"
+        class="read mt-6 text-dim"
+      >
+        Nothing of this kind yet.
+      </p>
+    </template>
   </UContainer>
 </template>
 
 <script setup lang="ts">
-import type { ChangelogVersionProps } from '@nuxt/ui'
-
 // What has changed on the site, newest first, as the research folder records it; and whether the
-// PDF made on this device has it. Reached from the Summary and the download menu, not the nav.
+// PDF made on this device has it. A day at a time, each change shut to its title, with a strip to
+// keep to one kind of change.
 const family = useLoadedFamily()
 const ui = useFamilyUi()
 const { missing } = usePdfMark()
@@ -99,39 +149,36 @@ const { missing } = usePdfMark()
 const PICTURED = 6
 
 const updates = computed(() => family.value.updates ?? [])
-const byId = computed(() => new Map(updates.value.map(u => [u.id, u])))
 const missingIds = computed(() => new Set(missing.value.map(u => u.id)))
 const artifactsByFile = computed(() => new Map(family.value.artifacts.map(a => [a.file, a])))
 
-// Square and in the suite's type, where Nuxt UI's own entry is round and sans. The entry is set
-// to the left, clear of the date column that the wide layout hangs beside it.
-const ENTRY_UI = {
-  container: 'mx-0 max-w-3xl lg:ms-40',
-  meta: 'gap-2 mb-1.5',
-  date: 'text-meta text-muted',
-  title: 'font-serif text-head leading-snug font-semibold text-hi',
-  indicator: 'gap-2.5',
-  dot: 'my-1.5 size-3.5 rounded-none bg-bg ring-line-field',
-  dotInner: 'size-1.5 rounded-none'
+const kind = ref('all')
+const kinds = computed(() => updateKinds(updates.value))
+const days = computed(() => updatesByDay(updates.value, kind.value))
+
+/** The entries the reader has open. A new set each time, so what reads it is told. */
+const opened = ref(new Set<string>())
+function setOpen(id: string, open: boolean) {
+  if (opened.value.has(id) === open) return
+  const next = new Set(opened.value)
+  if (open) next.add(id)
+  else next.delete(id)
+  opened.value = next
+}
+const inView = computed(() => days.value.flatMap(d => d.entries.map(u => u.id)))
+const allOpen = computed(() => inView.value.length > 0 && inView.value.every(id => opened.value.has(id)))
+function openAll(open: boolean) {
+  opened.value = new Set(open ? inView.value : [])
 }
 
-// `id` lands on the entry's <article>, and is how the slots find their update again. It is also
-// where a search result leads (`?at=<id>`: useArriveAt, below).
-const versions = computed<(ChangelogVersionProps & { id: string })[]>(() => updates.value.map(u => ({
-  id: u.id,
-  title: u.title,
-  date: u.date,
-  ui: { ...ENTRY_UI, dotInner: `${ENTRY_UI.dotInner} ${missingIds.value.has(u.id) ? 'bg-accent' : 'bg-muted'}` }
-})))
+// A search result leads to one entry: whatever kind it is, and open.
+useArriveAt((id) => {
+  kind.value = 'all'
+  setOpen(id, true)
+})
 
-useArriveAt()
-
-type Version = ChangelogVersionProps & { id?: string }
-const entry = (v: Version) => byId.value.get(v.id ?? '')!
-const isMissing = (v: Version) => missingIds.value.has(v.id ?? '')
-
-function documents(v: Version) {
-  const all = entry(v).files.map(f => artifactsByFile.value.get(f)).filter((a): a is Artifact => !!a)
+function documents(u: FamilyUpdate) {
+  const all = u.files.map(f => artifactsByFile.value.get(f)).filter((a): a is Artifact => !!a)
   return { shown: all.slice(0, PICTURED), more: Math.max(0, all.length - PICTURED) }
 }
 </script>

@@ -20,6 +20,11 @@ interface PanZoomOptions {
    * `maxZoom` says: for detail a small screen would otherwise never reach.
    */
   finest?: number
+  /**
+   * While the picture is at its home view, one finger (or the mouse) does not drag it: there is
+   * nothing outside the box to bring in, and the caller may read the movement as a swipe.
+   */
+  homeStill?: boolean
 }
 
 /** `box` grown on one axis so it has the element's proportions (and so stays centred in it). */
@@ -57,8 +62,12 @@ export function usePanZoom(svg: Readonly<Ref<SVGSVGElement | null>>, options: Pa
   /** What is on screen: the picture's point at the middle of the element, and the element's size in pixels. */
   const seen = shallowRef({ cx: 0, cy: 0, width: 0, height: 0 })
 
+  /** Whether the reader has moved or zoomed the picture away from its home view. */
+  const away = ref(false)
+
   function publish() {
     scale.value = measure()
+    away.value = !atHome
     const r = svg.value?.getBoundingClientRect()
     seen.value = { cx: view.x + view.w / 2, cy: view.y + view.h / 2, width: r?.width ?? 0, height: r?.height ?? 0 }
   }
@@ -105,9 +114,10 @@ export function usePanZoom(svg: Readonly<Ref<SVGSVGElement | null>>, options: Pa
     apply()
   }
 
-  /** Zoom about the centre: under 1 goes in, over 1 goes out. */
-  function zoom(factor: number) {
-    zoomAt(view.x + view.w / 2, view.y + view.h / 2, factor)
+  /** Zoom about the centre, or about a point on the screen: under 1 goes in, over 1 goes out. */
+  function zoom(factor: number, about?: { clientX: number, clientY: number }) {
+    if (about && svg.value) zoomAt(...at(about.clientX, about.clientY), factor)
+    else zoomAt(view.x + view.w / 2, view.y + view.h / 2, factor)
   }
 
   /** Show this box. */
@@ -139,6 +149,7 @@ export function usePanZoom(svg: Readonly<Ref<SVGSVGElement | null>>, options: Pa
     if (!el || !pointers.has(e.pointerId)) return
     pointers.set(e.pointerId, [e.clientX, e.clientY])
     if (pointers.size === 1) {
+      if (options.homeStill && atHome) return
       const dx = e.clientX - last[0]
       const dy = e.clientY - last[1]
       // A click with a slightly unsteady hand is still a click.
@@ -201,5 +212,5 @@ export function usePanZoom(svg: Readonly<Ref<SVGSVGElement | null>>, options: Pa
   onMounted(reset)
   onBeforeUnmount(() => cancelAnimationFrame(frame))
 
-  return { scale: readonly(scale), seen: readonly(seen), reset, zoom, to }
+  return { scale: readonly(scale), seen: readonly(seen), away: readonly(away), reset, zoom, to }
 }

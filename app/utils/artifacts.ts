@@ -30,6 +30,31 @@ export function artifactStep(i: number, by: 1 | -1, among: readonly number[], co
   return among[(at + by + among.length) % among.length]!
 }
 
+/**
+ * Where document `i` stands in what `artifactStep` walks: its place among `among`, or among all
+ * `count` documents when it is not one of them. Counted from 1.
+ */
+export function artifactPlaceAmong(i: number, among: readonly number[], count: number): { at: number, of: number } {
+  const at = among.indexOf(i)
+  return at < 0 ? { at: i + 1, of: count } : { at: at + 1, of: among.length }
+}
+
+/**
+ * The grid's columns: each document goes to the column that is shortest so far, so the first
+ * ones sit side by side at the top and the page reads across, newest first, where columns filled
+ * one after another would read down. `tall` is a card's height as a multiple of its width.
+ */
+export function inColumns<T>(items: readonly T[], columns: number, tall: (item: T) => number): T[][] {
+  const out: T[][] = Array.from({ length: Math.max(1, columns) }, () => [])
+  const heights = out.map(() => 0)
+  for (const item of items) {
+    const shortest = heights.indexOf(Math.min(...heights))
+    out[shortest]!.push(item)
+    heights[shortest]! += tall(item)
+  }
+  return out
+}
+
 /** The picture file in a few words: "JPG, 5720 × 3960 pixels, 1.4 MB". */
 export function artifactFileFacts(a: Pick<Artifact, 'file' | 'source'>): string {
   const { width, height, bytes } = a.source ?? {}

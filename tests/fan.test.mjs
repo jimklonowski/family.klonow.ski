@@ -4,7 +4,7 @@
 // Invented people only (see CLAUDE.md).
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { FAN_DEPTH, FAN_FINEST, fanBounds, fanLayout } from '../app/utils/fan.ts'
+import { FAN_DEPTH, FAN_FINEST, FAN_PHONE_DEPTH, fanBounds, fanLayout } from '../app/utils/fan.ts'
 import { exampleFamily } from './family.fixture.mjs'
 
 /** The example family with one invented line carried back: A-7's mother, her mother, and so on. */
@@ -105,4 +105,15 @@ test('centred further up, the same line is drawn and the cap is gone', () => {
 test('one generation more is singular', () => {
   const [cap] = fanLayout(deepFamily(FAN_DEPTH + 2), 1).more
   assert.equal(cap.title, `1 more generation behind Invented ${FAN_DEPTH + 1}`)
+})
+
+test('a phone\'s fan stops after a few generations and says how far each line goes on', () => {
+  const family = deepFamily(FAN_PHONE_DEPTH + 4)
+  const fan = fanLayout(family, 1, Infinity, FAN_PHONE_DEPTH)
+  assert.equal(Math.max(...fan.wedges.map(w => w.p.gen)), FAN_PHONE_DEPTH + 1, 'nobody past the last ring is drawn')
+  const [cap] = fan.more
+  assert.equal(cap.p.gen, FAN_PHONE_DEPTH + 1, 'the cap sits on the outermost person drawn')
+  assert.equal(cap.generations, 3)
+  // The same family on a wide screen is drawn whole, with nothing left to say.
+  assert.deepEqual(fanLayout(family, 1).more, [])
 })

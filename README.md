@@ -153,8 +153,22 @@ the record says, for instance after deleting objects from the bucket by hand:
 `pnpm content:push:remote --all`.
 
 The research build also makes a small copy of each image (it needs ImageMagick's `magick` on the
-path). The push uploads them as `evidence/thumbs/<name>`; the grids show those and the lightbox the
-full scan. Without them the grids fall back to the full images.
+path). The push uploads them as `evidence/thumbs/<name>`; the grids show those. The document
+viewer (`ArtifactPicture`) shows the small copy at once and puts the full scan over it: straight
+away on a wide screen, and on a phone only when the reader zooms in, since a scan can be several
+megabytes. Without the small copies both fall back to the full images.
+
+### On a phone
+
+Most relatives open the site on a phone, and a few things are different there:
+
+- The header slides away while a page is scrolled down and comes back on a scroll up
+  (`useTuckedHeader`); the section the reader is on is kept in view in the strip of sections.
+- The fan starts with four generations (`useFanDepth`), with "Every generation" under it and the
+  "+n" caps to follow a line further.
+- The document viewer takes a pinch, a drag and a tap to zoom (the fan's own `usePanZoom`), and
+  a sideways swipe for the next document.
+- Updates and the research tasks are lists of titles, opened one at a time or all at once.
 
 ### How to say a name, and where it comes from
 

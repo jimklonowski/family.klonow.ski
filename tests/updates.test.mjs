@@ -3,7 +3,7 @@
 // already have.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { formatDay, localDay, markFor, readMark, updatesSince } from '../app/utils/updates.ts'
+import { formatDay, localDay, markFor, readMark, updateKinds, updatesByDay, updatesSince } from '../app/utils/updates.ts'
 import { exampleFamily } from './family.fixture.mjs'
 
 const ids = updates => updates.map(u => u.id)
@@ -55,4 +55,24 @@ test('a day is written as the site writes its dates, in the reader\'s own time z
   assert.equal(formatDay('2026-13-01'), '2026-13-01')
   assert.equal(localDay(new Date(2026, 11, 22, 23, 59)), '2026-12-22', 'late evening is still that day')
   assert.equal(localDay(new Date(2026, 0, 5, 0, 1)), '2026-01-05')
+})
+
+test('the Updates page lists a day at a time, and can keep to one kind of change', () => {
+  const log = [
+    { id: 'c', date: '2000-03-02', kind: 'site', kindLabel: 'The site' },
+    { id: 'b', date: '2000-03-02', kind: 'document', kindLabel: 'Document' },
+    { id: 'a', date: '2000-03-01', kind: 'document', kindLabel: 'Document' }
+  ]
+  const ids = days => days.map(d => [d.date, d.entries.map(u => u.id)])
+  assert.deepEqual(ids(updatesByDay(log)), [['2000-03-02', ['c', 'b']], ['2000-03-01', ['a']]])
+  // A day with nothing of the kind is not listed at all.
+  assert.deepEqual(ids(updatesByDay(log, 'site')), [['2000-03-02', ['c']]])
+  assert.deepEqual(ids(updatesByDay(log, 'document')), [['2000-03-02', ['b']], ['2000-03-01', ['a']]])
+  assert.deepEqual(updatesByDay([], 'site'), [])
+
+  assert.deepEqual(updateKinds(log), [
+    { label: 'All', value: 'all', count: 3 },
+    { label: 'The site', value: 'site', count: 1 },
+    { label: 'Document', value: 'document', count: 2 }
+  ])
 })

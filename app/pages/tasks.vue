@@ -86,6 +86,17 @@
             cols="grid-cols-3 sm:grid-cols-5"
           />
 
+          <p class="mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-small text-dim">
+            <span>Open a task for its steps.</span>
+            <button
+              type="button"
+              class="tap cursor-pointer text-accent underline underline-offset-2"
+              @click="openAll(!allOpen)"
+            >
+              {{ allOpen ? 'Close them all' : 'Open them all' }}
+            </button>
+          </p>
+
           <section
             v-for="group in groups"
             :key="group.id"
@@ -100,13 +111,15 @@
             >
               {{ group.note }}
             </p>
-            <div class="mt-5 space-y-9">
+            <div class="mt-5 space-y-6">
               <TaskCard
                 v-for="task in group.tasks"
                 :id="`task-${task.id}`"
                 :key="task.id"
                 :task="task"
                 :n="numbers[task.id]"
+                :open="opened.has(task.id)"
+                @update:open="setOpen(task.id, $event)"
               />
             </div>
           </section>
@@ -314,13 +327,32 @@ const lines = computed<{ label: string, value: LineId | 'all', count: number }[]
   ...LINE_IDS.map(id => ({ label: family.value.lines[id].name, value: id, count: tasksShown(family.value, { line: id }).length }))
 ])
 
-// A search result leads to one task (`?at=task-<id>`): in the list, on every line.
-useArriveAt(() => {
+const shown = computed(() => tasksShown(family.value, { line: line.value, person: about.value?.id }))
+
+/** The tasks whose steps are showing. A new set each time, so what reads it is told. */
+const opened = ref(new Set<string>())
+function setOpen(id: string, open: boolean) {
+  if (opened.value.has(id) === open) return
+  const next = new Set(opened.value)
+  if (open) next.add(id)
+  else next.delete(id)
+  opened.value = next
+}
+const allOpen = computed(() => shown.value.length > 0 && shown.value.every(t => opened.value.has(t.id)))
+function openAll(open: boolean) {
+  opened.value = new Set(open ? shown.value.map(t => t.id) : [])
+}
+// One person's tasks are few, and the reader asked for them: they start open.
+watch(about, (p) => {
+  if (p) openAll(true)
+}, { immediate: true })
+
+// A search result leads to one task (`?at=task-<id>`): in the list, on every line, and open.
+useArriveAt((id) => {
   view.value = 'search'
   line.value = 'all'
+  setOpen(id.replace(/^task-/, ''), true)
 })
-
-const shown = computed(() => tasksShown(family.value, { line: line.value, person: about.value?.id }))
 const groups = computed(() => (research.value?.groups ?? [])
   .map(g => ({ ...g, tasks: shown.value.filter(t => t.group === g.id) }))
   .filter(g => g.tasks.length))

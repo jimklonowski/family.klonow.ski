@@ -3,7 +3,7 @@
 // family it belongs to, or walk a reader out of the line they chose.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { artifactFileFacts, artifactStep, artifactsShown } from '../app/utils/artifacts.ts'
+import { artifactFileFacts, artifactPlaceAmong, artifactStep, artifactsShown, inColumns } from '../app/utils/artifacts.ts'
 import { exampleFamily } from './family.fixture.mjs'
 
 const titles = artifacts => artifacts.map(a => a.title)
@@ -72,4 +72,24 @@ test('the pictures that could be better are those with one still to find', () =>
 
   assert.deepEqual(titles(artifactsShown(family, { improvable: true })), ['A passenger list'], 'not one already here, nor a cutting, whose page is counted')
   assert.deepEqual(titles(artifactsShown(family, { improvable: true, line: 'ott' })), [])
+})
+
+test('the viewer says where a document stands among those being stepped through', () => {
+  // Opened from a filtered grid: its place in that grid.
+  assert.deepEqual(artifactPlaceAmong(7, [4, 7, 9], 300), { at: 2, of: 3 })
+  // Opened from anywhere else: its place among them all, as Previous and Next walk them.
+  assert.deepEqual(artifactPlaceAmong(7, [], 300), { at: 8, of: 300 })
+  assert.deepEqual(artifactPlaceAmong(7, [1, 2], 300), { at: 8, of: 300 })
+})
+
+test('the grid deals its cards across the columns, so the first ones are at the top', () => {
+  const same = () => 1
+  assert.deepEqual(inColumns([1, 2, 3, 4, 5], 2, same), [[1, 3, 5], [2, 4]])
+  assert.deepEqual(inColumns([1, 2, 3, 4], 3, same), [[1, 4], [2], [3]])
+  // A tall card leaves its column behind: the next ones go to the shorter columns.
+  const tall = n => (n === 1 ? 3 : 1)
+  assert.deepEqual(inColumns([1, 2, 3, 4, 5], 2, tall), [[1, 5], [2, 3, 4]])
+  // Every card once, whatever the window's width; never no column at all.
+  assert.deepEqual(inColumns([1, 2, 3], 0, same), [[1, 2, 3]])
+  assert.deepEqual(inColumns([], 4, same), [[], [], [], []])
 })

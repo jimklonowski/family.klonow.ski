@@ -12,6 +12,7 @@ export function useFamilyUi() {
   const personTab = useState<PersonTab>('ui-person-tab', () => 'story')
   /** The Ahnentafel number at the centre of the fan. */
   const fanRoot = useState<number>('ui-fan-root', () => 1)
+  const { depth: fanDepth } = useFanDepth()
   /** Index into family.artifacts of the open document, or -1. */
   const artifactIndex = useState<number>('ui-artifact', () => -1)
   /** The documents Previous and Next step through, as indexes like `artifactIndex`; all of them when empty. */
@@ -48,7 +49,7 @@ export function useFamilyUi() {
     const root = family.value?.people[`A-${fanRoot.value}`]
     if (!root) return false
     const k = p.gen - root.gen
-    return k >= 0 && k <= FAN_DEPTH && p.n >> k === fanRoot.value
+    return k >= 0 && k <= fanDepth.value && p.n >> k === fanRoot.value
   }
 
   function setRoot(n: number) {
@@ -84,6 +85,9 @@ export function useFamilyUi() {
     artifactIndex.value = -1
   }
 
+  /** Where the open document stands among those Previous and Next step through: "3 of 58". */
+  const artifactPlace = computed(() => artifactPlaceAmong(artifactIndex.value, artifactAmong.value, family.value?.artifacts.length ?? 0))
+
   /** Pick a place and go to the map; '' goes back to the list of places. */
   async function goPlace(id: string) {
     placeId.value = id
@@ -96,7 +100,7 @@ export function useFamilyUi() {
     if (family.value?.notes?.[id]) noteId.value = id
   }
 
-  return { personId, personTab, person, fanRoot, artifactIndex, transcriptOpen, placeId, placeFly, noteId, openNote, openPerson, closePerson, inFan, setRoot, showInTree, centreOn, openArtifact, stepArtifact, closeArtifact, goPlace }
+  return { personId, personTab, person, fanRoot, artifactIndex, artifactPlace, transcriptOpen, placeId, placeFly, noteId, openNote, openPerson, closePerson, inFan, setRoot, showInTree, centreOn, openArtifact, stepArtifact, closeArtifact, goPlace }
 }
 
 /** The family's data on a page the layout only renders once it has loaded. */

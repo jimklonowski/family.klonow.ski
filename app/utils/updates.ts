@@ -60,3 +60,26 @@ export function updatesSince(updates: readonly FamilyUpdate[] | undefined, mark:
   const at = mark.id ? updates.findIndex(u => u.id === mark.id) : -1
   return at >= 0 ? updates.slice(0, at) : updates.filter(u => u.date > mark.date)
 }
+
+/** The Updates page's strip: every change, then each kind there is, with how many of it. */
+export function updateKinds(updates: readonly FamilyUpdate[]): { label: string, value: string, count: number }[] {
+  const kinds = new Map<string, { label: string, value: string, count: number }>()
+  for (const u of updates) {
+    const kind = kinds.get(u.kind) ?? { label: u.kindLabel, value: u.kind, count: 0 }
+    kind.count++
+    kinds.set(u.kind, kind)
+  }
+  return [{ label: 'All', value: 'all', count: updates.length }, ...kinds.values()]
+}
+
+/** The changes of one kind (or 'all'), a day at a time, in the order the log has them: newest first. */
+export function updatesByDay(updates: readonly FamilyUpdate[], kind = 'all'): { date: string, entries: FamilyUpdate[] }[] {
+  const days: { date: string, entries: FamilyUpdate[] }[] = []
+  for (const u of updates) {
+    if (kind !== 'all' && u.kind !== kind) continue
+    const last = days[days.length - 1]
+    if (last?.date === u.date) last.entries.push(u)
+    else days.push({ date: u.date, entries: [u] })
+  }
+  return days
+}

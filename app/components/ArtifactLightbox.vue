@@ -12,19 +12,12 @@
         class="grid size-full grid-rows-[58%_42%] md:grid-cols-[1fr_24rem] md:grid-rows-1"
         :class="kinClass(a.line)"
       >
-        <!-- Click the picture to see it at its full size, and scroll around it. -->
-        <div
-          class="min-h-0 overflow-auto bg-pupil"
-          :class="zoomed ? 'cursor-zoom-out' : 'grid cursor-zoom-in place-items-center'"
-          @click="zoomed = !zoomed"
-        >
-          <img
-            :key="a.src"
-            :src="artifactSrc(a)"
-            :alt="a.title"
-            :class="zoomed ? 'max-w-none' : 'max-h-full max-w-full object-contain'"
-          >
-        </div>
+        <!-- A new one for each document, so the zoom and what has been fetched start over. -->
+        <ArtifactPicture
+          :key="a.src"
+          :artifact="a"
+          @step="ui.stepArtifact($event)"
+        />
 
         <aside
           ref="panel"
@@ -82,7 +75,7 @@
             class="mt-5"
           />
           <!-- Stays in reach at the foot of the panel, however long the words above it are. -->
-          <nav class="sticky bottom-0 -mx-5 mt-5 flex gap-1.5 border-t border-line bg-raised px-5 py-3">
+          <nav class="sticky bottom-0 -mx-5 mt-5 flex items-center gap-1.5 border-t border-line bg-raised px-5 py-3">
             <button
               type="button"
               class="tui-btn"
@@ -97,6 +90,11 @@
             >
               Next ›
             </button>
+            <!-- Where this one stands among those being stepped through. -->
+            <span
+              v-if="place.of > 1"
+              class="ml-auto text-meta text-muted"
+            >{{ place.at }} of {{ place.of }}</span>
           </nav>
         </aside>
       </div>
@@ -106,13 +104,14 @@
 
 <script setup lang="ts">
 // One document at full screen: the image, what it is, what to look for in it, and who it is
-// about. Opens from the Artifacts page and from a person's documents. Arrow keys step through:
-// from the Artifacts page, through the documents its line and kind left.
+// about. Opens from the Artifacts page and from a person's documents. Arrow keys, the buttons and
+// a swipe over the picture step through: from the Artifacts page, through the documents its line
+// and kind left.
 const family = useLoadedFamily()
 const ui = useFamilyUi()
 
 const a = computed(() => family.value.artifacts[ui.artifactIndex.value])
-const zoomed = ref(false)
+const place = computed(() => ui.artifactPlace.value)
 const panel = useTemplateRef<HTMLElement>('panel')
 
 const open = computed({
@@ -123,7 +122,6 @@ const open = computed({
 })
 
 watch(() => ui.artifactIndex.value, () => {
-  zoomed.value = false
   // The next document's words start at their title, not where the last one's were left.
   panel.value?.scrollTo({ top: 0 })
 })
