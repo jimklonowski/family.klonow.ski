@@ -317,14 +317,14 @@
         v-if="fan.more.length"
         class="kin-root flex items-center gap-1.5 whitespace-nowrap max-lg:hidden"
       ><i class="sw-more h-3 w-5 shrink-0" />+n: more generations, click to follow</span>
-      <!-- A phone starts with a few generations: the way to the rest, and back. -->
+      <!-- On a phone the whole fan is small: the way to its first generations, and back. -->
       <button
-        v-if="phone && (all || fan.more.length)"
+        v-if="phone && (few || deep)"
         type="button"
         class="tap ml-auto cursor-pointer text-accent underline underline-offset-2"
-        @click="all = !all"
+        @click="few = !few"
       >
-        {{ all ? `First ${FAN_PHONE_DEPTH} generations` : 'Every generation' }}
+        {{ few ? 'Every generation' : `First ${FAN_PHONE_DEPTH} generations` }}
       </button>
       <span class="ml-auto text-muted max-xl:hidden">Click a person to read about them. Double-click to put them at the centre. Scroll to zoom, drag to move.</span>
     </div>
@@ -353,9 +353,14 @@ const pz = usePanZoom(svg, { home: () => fan.value.box, maxZoom: 6, finest: FAN_
 // been measured it is laid out as for print.
 const scale = computed(() => (pz.seen.value.width ? 2 ** (Math.ceil(Math.log2(pz.scale.value) * 6) / 6) : Infinity))
 
-// A phone starts with the first generations only (useFanDepth).
-const { phone, all, depth } = useFanDepth()
+// Every generation, unless a phone's reader asked for the first few (useFanDepth).
+const { phone, few, depth } = useFanDepth()
 const fan = computed(() => fanLayout(family.value, ui.fanRoot.value, scale.value, depth.value))
+/** Whether the fan goes further than the short view would show: only then is that view offered. */
+const deep = computed(() => {
+  const gens = fan.value.wedges.map(w => w.p.gen)
+  return Math.max(...gens) - Math.min(...gens) > FAN_PHONE_DEPTH
+})
 
 /** The lines that go on past the last ring, deepest first: a few, so they never crowd the chart. */
 const further = computed(() => [...fan.value.more].sort((a, b) => b.generations - a.generations).slice(0, 3))

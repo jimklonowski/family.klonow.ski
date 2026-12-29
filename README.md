@@ -164,8 +164,9 @@ Most relatives open the site on a phone, and a few things are different there:
 
 - The header slides away while a page is scrolled down and comes back on a scroll up
   (`useTuckedHeader`); the section the reader is on is kept in view in the strip of sections.
-- The fan starts with four generations (`useFanDepth`), with "Every generation" under it and the
-  "+n" caps to follow a line further.
+- The fan shows every generation, as on a wide screen. "First 4 generations" under it
+  (`useFanDepth`) draws only those, large enough to read and tap, with the "+n" caps to follow a
+  line further.
 - The document viewer takes a pinch, a drag and a tap to zoom (the fan's own `usePanZoom`), and
   a sideways swipe for the next document.
 - Updates and the research tasks are lists of titles, opened one at a time or all at once.
