@@ -7,10 +7,13 @@
 import { clip, fanSurname, lifespan, personN } from './familyText.ts'
 
 /**
- * How many generations the fan draws above its centre. Past the sixth a wedge is a sliver: it is
- * drawn all the same, so the whole of a long line shows, with a name only while one still fits.
+ * How many generations the fan can draw above its centre. Past the sixth a wedge is a sliver: it
+ * is drawn all the same, so the whole of a long line shows, with a name only while one still
+ * fits. Set well past the longest line the family has, so the whole tree is on the chart when it
+ * opens and nothing is left behind a "+n" cap: raise it, and add a ring to FAN_RINGS for each
+ * step, before a line reaches it.
  */
-export const FAN_DEPTH = 10
+export const FAN_DEPTH = 14
 /** The same on a phone, to start with: sixteen great-great-grandparents across the last ring. */
 export const FAN_PHONE_DEPTH = 4
 
@@ -23,7 +26,7 @@ export const FAN_SWEEP = [A0, A1] as const
  * Ring radii: ring k spans FAN_RINGS[k]..FAN_RINGS[k+1]. Rings 4 to 6 are deeper, for radial names;
  * the rings past them are shallower again, as their wedges hold a short name or none.
  */
-export const FAN_RINGS = [0, 66, 144, 226, 314, 462, 616, 762, 872, 952, 1002, 1042] as const
+export const FAN_RINGS = [0, 66, 144, 226, 314, 462, 616, 762, 872, 952, 1002, 1042, 1082, 1122, 1162, 1202] as const
 
 /** A stub or a name needs this much room across the wedge's narrow end, in the chart's units. */
 const STUB_ROOM = 12
@@ -36,8 +39,9 @@ const SMALLEST_NAME = 7
 const SHOWN_PX = 7
 const READ_PX = 9
 /**
- * The closest zoom worth having, in the chart's units per screen pixel: there the name in a
- * wedge of the last ring is 10 pixels tall.
+ * The closest zoom worth having, in the chart's units per screen pixel, for a fan of up to ten
+ * rings: there the name in a wedge of the tenth is 10 pixels tall. A deeper fan lets the reader
+ * closer, by the same rule for its own last ring (`finest` in what fanLayout returns).
  */
 export const FAN_FINEST = 0.22
 
@@ -146,6 +150,8 @@ export function fanLayout(family: Family, centre: number, scale = Infinity, maxR
   }
   const rings = Math.min(maxRings, Math.max(2, deepest + 1))
 
+  /** The narrow end of a wedge in the outermost ring that has anyone in it. */
+  let outerWidth = Infinity
   const wedges: FanWedge[] = []
   const stubs: FanStub[] = []
   const more: FanMore[] = []
@@ -176,6 +182,7 @@ export function fanLayout(family: Family, centre: number, scale = Infinity, maxR
         continue
       }
 
+      outerWidth = width
       const r1 = FAN_RINGS[k + 1]!
       const depth = r1 - r0
       const wedge: FanWedge = {
@@ -283,6 +290,8 @@ export function fanLayout(family: Family, centre: number, scale = Infinity, maxR
     centre: centreText,
     downs,
     crumbs,
+    /** How close the reader may zoom, in units per screen pixel: to a 10-pixel name in the outermost ring. */
+    finest: Math.min(FAN_FINEST, (outerWidth * 0.6) / 10),
     /** The box that holds the whole chart, in the chart's units. */
     box: { x: drawn.x - 26, y: drawn.y - 26, w: drawn.w + 52, h: bottom - drawn.y + 26 }
   }

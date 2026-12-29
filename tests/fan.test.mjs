@@ -61,13 +61,16 @@ test('zoomed in, the slivers get their names, as large on the screen as can be r
   // To the fan's last ring: the person the tree starts from is generation 1, at the centre.
   const family = deepFamily(FAN_DEPTH + 1)
   const far = fanLayout(family, 1)
-  const near = fanLayout(family, 1, FAN_FINEST)
+  // As close as this fan lets the reader go: closer than a fan of ten rings would.
+  const finest = far.finest
+  assert.ok(finest < FAN_FINEST)
+  const near = fanLayout(family, 1, finest)
   const line = near.wedges.filter(w => w.p.given === 'Invented')
 
   assert.equal(line.length, FAN_DEPTH - 2)
   assert.ok(line.every(w => w.curved || w.radial), 'every generation of the line is named')
   assert.equal(line.at(-1).radial.lines[0].text, `Invented ${FAN_DEPTH + 1}`)
-  for (const w of line) if (w.radial) assert.ok(w.radial.size / FAN_FINEST >= 10, `${w.p.gen}: ${w.radial.size / FAN_FINEST}px on the screen`)
+  for (const w of line) if (w.radial) assert.ok(w.radial.size / finest >= 10, `${w.p.gen}: ${w.radial.size / finest}px on the screen`)
   // Only the names change: the wedges, and the box the page fits to, are where they were.
   assert.deepEqual(near.wedges.map(w => w.d), far.wedges.map(w => w.d))
   assert.deepEqual(near.box, far.box)

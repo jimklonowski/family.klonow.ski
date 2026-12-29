@@ -345,7 +345,14 @@ const ui = useFamilyUi()
 const svg = useTemplateRef<SVGSVGElement>('svg')
 const box = useTemplateRef<HTMLDivElement>('box')
 
-const pz = usePanZoom(svg, { home: () => fan.value.box, maxZoom: 6, finest: FAN_FINEST })
+// `finest` is read at each zoom: how close is worth going depends on how deep this fan is.
+const pz = usePanZoom(svg, {
+  home: () => fan.value.box,
+  maxZoom: 6,
+  get finest() {
+    return fan.value.finest
+  }
+})
 
 // The names are set for how far in the reader is: closer, a long name shrinks to fit and a sliver
 // gets one. In steps (six to a doubling), so a pinch re-sets them a few times and not every frame;
