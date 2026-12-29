@@ -19,7 +19,7 @@
 
     <div class="relative flex min-h-0 flex-1">
       <main class="min-h-0 min-w-0 flex-1 overflow-y-auto">
-        <!-- The data is fetched in the browser (useFamily), so the first paint has none yet. -->
+        <!-- The data is fetched in the browser (useFamilyLoad), so the first paint has none yet. -->
         <TuiDataState
           v-if="!family"
           :error="error"
@@ -47,7 +47,9 @@
 // list, in app.vue.
 const NAV = SITE_PAGES.flatMap(p => (p.nav ? [{ label: p.nav, to: p.path }] : []))
 
-const { data: family, error, refresh } = useFamily()
+// The one place that asks for the family's data; everything else reads it (useFamily).
+const { data: family } = useFamily()
+const { error, refresh } = useFamilyLoad()
 const ui = useFamilyUi()
 const openNotes = useOpenNotes()
 

@@ -15,7 +15,7 @@ this repository: the code is here, the content is not.
 | The gate | `server/middleware/gate.ts` | Every request passes it. Without the family cookie a visitor can read only the unlock page and the app's own code (`shared/utils/access.ts`). |
 | The PIN | `server/api/unlock.post.ts`, `app/pages/unlock.vue` | A right PIN earns a signed cookie good for 180 days (`server/utils/session.ts`). Tries are limited to 5 a minute per address (`server/utils/rateLimit.ts`). |
 | The content | R2 bucket `family-klonow-ski-content` | `family.json` and `evidence/**`. Read only through the gated routes `GET /api/family` and `GET /evidence/**`. |
-| The pages | `app/` | Fetch `/api/family` in the browser (`useFamily`). Nothing about the family is server-rendered. |
+| The pages | `app/` | The layout fetches `/api/family` once, in the browser (`useFamilyLoad`); every component reads that one copy (`useFamily`) and none fetches for itself. Nothing about the family is server-rendered. |
 | Link previews | `shared/utils/pages.ts`, `app/app.vue`, `public/og/` | The title, description and picture a messaging app shows for a shared link. Public, and made from page names alone (see below). |
 | Whose tree | `app/utils/siblings.ts`, `useSibling` | The same ancestors read as starting from one brother or sister or another. The data carries a small patch per sibling; the choice is kept on the device. |
 | The lives | `app/utils/lifelines.ts`, `LifeLines`, `DecadeBars` | On the Timeline page: every dated life as a line on one axis of years, and a bar for each decade's events. Worked out in the browser from the years in the data; living people are never drawn. |
