@@ -5,11 +5,16 @@
 // link gets that page's preview card (app/app.vue). A visitor who is already in and asks for the
 // unlock page is sent on to the page they were going to: there is nothing left to unlock.
 //
+// Every answer also leaves with the headers of server/utils/headers.ts, set here because this is
+// the one place every request passes, the refused ones included.
+//
 // The family's data never sits in a public file: Cloudflare serves the files in .output/public
 // before this Worker runs, so nothing there could be guarded (see wrangler.jsonc).
 export default defineEventHandler((event) => {
   // Belt and braces with the robots meta tag: nothing on this host is for a search engine.
   setHeader(event, 'X-Robots-Tag', 'noindex, nofollow')
+  setHeaders(event, RESPONSE_HEADERS)
+  if (!import.meta.dev) setHeader(event, ...HTTPS_ONLY_HEADER)
 
   const path = event.path
   const unlocked = hasFamilySession(event)

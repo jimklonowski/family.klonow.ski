@@ -13,7 +13,8 @@ this repository: the code is here, the content is not.
 | Part | Where | Notes |
 | --- | --- | --- |
 | The gate | `server/middleware/gate.ts` | Every request passes it. Without the family cookie a visitor can read only the unlock page and the app's own code (`shared/utils/access.ts`). |
-| The PIN | `server/api/unlock.post.ts`, `app/pages/unlock.vue` | A right PIN earns a signed cookie good for 180 days (`server/utils/session.ts`). Tries are limited to 5 a minute per address (`server/utils/rateLimit.ts`). |
+| The PIN | `server/api/unlock.post.ts`, `app/pages/unlock.vue` | A right PIN earns a signed cookie good for 180 days (`server/utils/session.ts`). Tries are limited to 5 a minute per address and 10 a minute overall (`server/utils/rateLimit.ts`), and each wrong PIN is logged. |
+| The headers | `server/utils/headers.ts`, `server/plugins/pageHeaders.ts` | Every answer from the Worker forbids frames, type guessing and referrers to other sites. A page also carries a content policy: it may run, show and talk to nothing but this site, and an inline script runs only with that page's nonce. |
 | The content | R2 bucket `family-klonow-ski-content` | `family.json` and `evidence/**`. Read only through the gated routes `GET /api/family` and `GET /evidence/**`. |
 | The pages | `app/` | The layout fetches `/api/family` once, in the browser (`useFamilyLoad`); every component reads that one copy (`useFamily`) and none fetches for itself. Nothing about the family is server-rendered. |
 | Link previews | `shared/utils/pages.ts`, `app/app.vue`, `public/og/` | The title, description and picture a messaging app shows for a shared link. Public, and made from page names alone (see below). |
@@ -31,9 +32,19 @@ that looks like the family's data turns up there.
 ### About the PIN
 
 A PIN of four digits keeps out strangers and search engines. It is not strong: there are only ten
-thousand of them, and the limit of 5 tries a minute per address slows a guesser, it does not stop
-one. If that ever matters, use a longer PIN (up to 8 digits) and change `NUXT_SESSION_SECRET`,
-which signs everyone out.
+thousand of them. Two limits slow a guesser, 5 tries a minute from one address and 10 a minute
+from everyone together, and they do not stop one: ten a minute is every PIN in about 17 hours, and
+sooner for tries sent through several of Cloudflare's locations, which each count their own. If
+that ever matters, use a longer PIN (up to 8 digits) and change `NUXT_SESSION_SECRET`, which
+signs everyone out.
+
+A guessing run does not go unseen. Each wrong PIN, each refused try and each unlock is a line in
+the Worker's log (Cloudflare dashboard, the Worker, Logs; search for `[gate]`), with the address
+and country it came from and never with what was typed. Many `wrong PIN` lines followed by
+`unlocked a device` from a place no relative lives is the sign to change the PIN and the secret.
+
+The overall limit has a cost: while somebody is guessing from two or more addresses, a relative
+unlocking a new device may be told to wait a minute. Devices already unlocked are not affected.
 
 ### Link previews
 

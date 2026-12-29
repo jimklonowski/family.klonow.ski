@@ -1,6 +1,7 @@
 // POST /api/unlock { pin } → 204 and the family cookie, or 401. Open to anyone (it is how a
-// visitor gets the cookie), so it is rate limited per address and tells a wrong PIN nothing more
-// than that it was wrong.
+// visitor gets the cookie), so it is rate limited (server/utils/rateLimit.ts) and tells a wrong
+// PIN nothing more than that it was wrong. Each wrong PIN and each unlock leaves a line in the
+// Worker's log, with the address it came from and never with what was typed.
 export default defineEventHandler(async (event) => {
   await enforcePinLimit(event)
 
@@ -15,10 +16,12 @@ export default defineEventHandler(async (event) => {
   const body = await readBody<{ pin?: unknown }>(event).catch(() => null)
   const pin = body?.pin
   if (!isPinShaped(pin) || !sameSecret(pin, familyPin)) {
+    logGate(event, 'warn', 'wrong PIN')
     throw createError({ statusCode: 401, statusMessage: 'Wrong PIN', message: 'That is not the PIN.' })
   }
 
   startFamilySession(event)
+  logGate(event, 'log', 'unlocked a device')
   setResponseStatus(event, 204)
   return null
 })
