@@ -6,7 +6,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { test } from 'node:test'
 import { mintToken, sameSecret, verifyToken } from '../server/utils/session.ts'
 import { isDataPath, isOpenPath } from '../shared/utils/access.ts'
-import { isPinShaped, safeNext } from '../shared/utils/pin.ts'
+import { isPinShaped, isUnlockPath, safeNext } from '../shared/utils/pin.ts'
 
 test('a stranger can read the unlock page and the app\'s own code, and nothing about the family', () => {
   for (const open of ['/unlock', '/unlock?next=%2Fpeople', '/api/unlock', '/_nuxt/entry.abc.js', '/_fonts/x.woff2', '/favicon.svg', '/robots.txt', '/og/tree.png', '/og/timeline.png?v=2']) {
@@ -26,9 +26,16 @@ test('data and image requests are refused, not redirected', () => {
 test('after the PIN a visitor is only ever sent to a page of this site', () => {
   assert.equal(safeNext('/timeline'), '/timeline')
   assert.equal(safeNext('/people/A-14?tab=sources'), '/people/A-14?tab=sources')
-  for (const bad of [undefined, null, 7, '', 'https://example.com', '//example.com', '/\\example.com', 'timeline', '/unlock', '/unlock?next=/', '/api/family', ['/a']]) {
+  for (const bad of [undefined, null, 7, '', 'https://example.com', '//example.com', '/\\example.com', 'timeline', '/unlock', '/unlock?next=/', '/unlock/', '/unlock/?next=/', '/unlock#pin', '/api/family', ['/a']]) {
     assert.equal(safeNext(bad), '/', String(bad))
   }
+})
+
+// The gate sends someone who is already in away from the unlock page, and a right PIN never
+// sends anyone back to it: both go by this.
+test('the unlock page is known however its path is written', () => {
+  for (const unlock of ['/unlock', '/unlock/', '/unlock?next=%2Ftimeline', '/unlock/?next=/', '/unlock#pin']) assert.ok(isUnlockPath(unlock), unlock)
+  for (const other of ['/', '/unlockx', '/unlock/more', '/api/unlock', '/timeline?next=/unlock', '']) assert.ok(!isUnlockPath(other), other)
 })
 
 test('a PIN is 4 to 8 digits', () => {

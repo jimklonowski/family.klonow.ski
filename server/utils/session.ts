@@ -7,7 +7,7 @@ import type { H3Event } from 'h3'
 // and being synchronous it lets the gate check every request without awaiting.
 //
 // The token functions take the secret as an argument and use nothing of Nuxt's, so
-// tests/session.test.mjs can load this file as it is.
+// tests/gate.test.mjs can load this file as it is.
 
 export const SESSION_COOKIE = 'family'
 /** A relative unlocks a device once and it stays unlocked for half a year. */

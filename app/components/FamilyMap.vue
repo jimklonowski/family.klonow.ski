@@ -3,7 +3,7 @@
     <svg
       ref="svg"
       class="panzoom"
-      role="img"
+      role="group"
       aria-label="Map of family places"
     >
       <g class="land">
@@ -35,6 +35,7 @@
           :aria-label="m.label"
           @click="pick(m)"
           @keydown.enter.prevent="pick(m)"
+          @keydown.space.prevent="pick(m)"
         >
           <title>{{ m.title }}</title>
           <circle :r="m.r" />

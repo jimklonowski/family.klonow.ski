@@ -8,7 +8,8 @@
         v-if="research"
         class="read mt-1.5 text-dim"
       >
-        {{ research.tasks.length }} records still to find by hand. Each says where to search, what to type, what to read on the page and what to call the file.<template v-if="research.found">
+        {{ research.tasks.length }} records still to find by hand. Each says where to search, what to type, what to read on the page and what to call the file.
+        <template v-if="research.found">
           {{ research.found }} found so far.
         </template>
         {{ research.intro }}

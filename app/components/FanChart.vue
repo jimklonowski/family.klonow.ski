@@ -7,7 +7,7 @@
       <svg
         ref="svg"
         class="panzoom"
-        role="img"
+        role="group"
         aria-label="Fan chart of ancestors"
       >
         <defs>
@@ -57,6 +57,7 @@
             :aria-label="`Unknown ${s.who} of ${s.child.short}`"
             @click="ui.openPerson(s.child.id, 'find')"
             @keydown.enter.prevent="ui.openPerson(s.child.id, 'find')"
+            @keydown.space.prevent="ui.openPerson(s.child.id, 'find')"
           >
             <title>{{ s.who === 'father' ? 'Father' : 'Mother' }} of {{ s.child.short }}: not yet known</title>
             <path :d="s.d" />
@@ -80,6 +81,9 @@
             @click="ui.openPerson(w.p.id)"
             @dblclick="ui.setRoot(w.p.n)"
             @keydown.enter.prevent="ui.openPerson(w.p.id)"
+            @keydown.space.prevent="ui.openPerson(w.p.id)"
+            @focus="focus($event, w.d)"
+            @blur="focused = ''"
             @pointerenter="point($event, w.p)"
             @pointermove="point($event, w.p)"
             @pointerleave="tip = null"
@@ -125,6 +129,14 @@
             </text>
           </g>
 
+          <!-- The wedge the keyboard is on, ringed. Drawn after all of them: a wedge's own outline
+               would lie half under its neighbours'. -->
+          <path
+            v-if="focused"
+            class="focus-ring"
+            :d="focused"
+          />
+
           <!-- Where the fan stops and the line does not: the way further back. -->
           <g
             v-for="m in fan.more"
@@ -136,6 +148,7 @@
             :aria-label="`${m.title}: centre the tree on ${m.p.short}`"
             @click="ui.setRoot(m.p.n)"
             @keydown.enter.prevent="ui.setRoot(m.p.n)"
+            @keydown.space.prevent="ui.setRoot(m.p.n)"
           >
             <title>{{ m.title }}: click to put {{ m.p.short }} at the centre</title>
             <path :d="m.d" />
@@ -156,6 +169,7 @@
             :aria-label="fan.root.name"
             @click="ui.openPerson(fan.root.id)"
             @keydown.enter.prevent="ui.openPerson(fan.root.id)"
+            @keydown.space.prevent="ui.openPerson(fan.root.id)"
           >
             <circle
               class="shape"
@@ -181,6 +195,7 @@
             :aria-label="`Centre the tree on ${d.short}`"
             @click="ui.setRoot(d.n)"
             @keydown.enter.prevent="ui.setRoot(d.n)"
+            @keydown.space.prevent="ui.setRoot(d.n)"
           >
             <rect
               x="-84"
@@ -338,6 +353,13 @@ const further = computed(() => [...fan.value.more].sort((a, b) => b.generations 
 // it has the room. A finger has no hover; a tap opens the person instead.
 const tip = ref<{ p: Person, style: Record<string, string> } | null>(null)
 
+// The wedge the keyboard has reached, as its outline; '' when the focus came from a click or a tap.
+const focused = ref('')
+
+function focus(event: FocusEvent, d: string) {
+  focused.value = (event.currentTarget as Element).matches(':focus-visible') ? d : ''
+}
+
 function point(event: PointerEvent, p: Person) {
   const frame = box.value?.getBoundingClientRect()
   if (!frame || event.pointerType !== 'mouse' || event.buttons) {
@@ -358,6 +380,7 @@ function point(event: PointerEvent, p: Person) {
 // A new centre is a new picture: fit it, once it has been drawn.
 watch(() => ui.fanRoot.value, () => {
   tip.value = null
+  focused.value = ''
   pz.reset()
 }, { flush: 'post' })
 </script>
@@ -394,8 +417,11 @@ watch(() => ui.fanRoot.value, () => {
 .w .nm { font-weight: 600; }
 .w .yr { fill: var(--color-dim); font-weight: 400; }
 
+/* Always the same weight on the screen, however far in or out the chart is. */
+.focus-ring { fill: none; stroke: var(--color-accent); stroke-width: 3px; stroke-linejoin: round; vector-effect: non-scaling-stroke; pointer-events: none; }
+
 .w.centre .shape { fill: var(--color-hi); stroke: var(--color-bg); }
-.w.centre.sel .shape { stroke: var(--color-accent); }
+.w.centre.sel .shape, .w.centre:focus-visible .shape { stroke: var(--color-accent); }
 .w.centre text { fill: var(--color-bg); }
 .w.centre .yr { fill: color-mix(in srgb, var(--color-bg) 70%, var(--color-hi)); }
 
