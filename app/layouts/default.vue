@@ -55,7 +55,7 @@
 </template>
 
 <script setup lang="ts">
-// Every page but /unlock: the suite's header with the six sections, the search and the
+// Every page but /unlock: the suite's header with the seven sections, the search and the
 // download button, the person panel beside (or over) the page, and the document viewer. The
 // sections are the page list's (shared/utils/pages.ts); the tab's title is set from the same
 // list, in app.vue.

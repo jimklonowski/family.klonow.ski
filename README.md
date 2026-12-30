@@ -201,6 +201,25 @@ link to it can be sent to a relative:
   page's card in a preview (never the thing's), and lands on the thing after the PIN. The unlock
   page takes its own place in the history, so Back from there leaves the site.
 
+### The glossary
+
+The cards over the prose are met one at a time, where a story happens to mention their word. The
+Glossary page (`/glossary`, a section of the header) holds them all, in three tabs:
+
+- **Words**: every note of the research folder's `site/notes.mjs`, in alphabetical order, shut to
+  its title, with a strip to keep to one kind (trades, records, companies; the kinds are whatever
+  the notes have). A note's card over the prose has "In the glossary", which leads to it here,
+  open (`/glossary?at=word-…`, the note's id hashed like everything else an address holds).
+- **Say it** (`?tab=say`): every word of `site/say.mjs`, as names, places and old words, with a
+  strip for the language. The list is long, so a word's clips are fetched when it scrolls into
+  sight (`SayRow`), not all at once.
+- **Surnames** (`?tab=surnames`): the origins of `site/origins.mjs`, each under the surnames in
+  the tree that have it. One origin can cover a great many (every patronymic): three are named
+  and the rest counted.
+
+The lists are worked out in `app/utils/glossary.ts`. The page adds no words of its own about the
+family: a tab the data has nothing for is left out.
+
 ### How to say a name, and where it comes from
 
 The research folder's `site/say.mjs` lists the hard names, places and old words, each with a guide

@@ -60,9 +60,14 @@ export function useFamilyUi() {
     address.tell('close')
   }
 
-  /** Close the panel and go to another page, as one step: the panel would cover that page. */
+  /**
+   * Close the panel, the viewer and a note shown by itself, and go to another page, as one step:
+   * they would cover that page.
+   */
   async function leaveTo(to: Parameters<typeof navigateTo>[0]) {
     personId.value = ''
+    artifactIndex.value = -1
+    noteId.value = ''
     await navigateTo(to)
   }
 

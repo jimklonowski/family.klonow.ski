@@ -13,24 +13,7 @@
       <span class="text-dim">
         <template v-if="words.length > 1 || named">{{ w.word }}: </template><i class="text-body">{{ w.say }}</i>
       </span>
-      <span class="flex gap-1">
-        <button
-          v-for="v in w.voices"
-          :key="v.src"
-          type="button"
-          class="tap inline-flex items-center gap-1 border border-line px-1.5 py-px text-label text-muted transition-colors hover:border-accent hover:text-accent"
-          :class="{ 'border-accent text-accent': clip.playing.value === v.src }"
-          :aria-label="`Hear ${w.word} in ${w.lang}, ${v.who}'s voice`"
-          :title="`Hear it in ${w.lang}`"
-          @click.stop="clip.play(v.src)"
-        >
-          <UIcon
-            :name="clip.failed.value === v.src ? 'i-lucide-volume-x' : 'i-lucide-volume-2'"
-            class="size-3"
-          />
-          {{ v.who }}
-        </button>
-      </span>
+      <SayVoices :word="w" />
     </li>
   </ul>
 </template>

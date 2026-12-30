@@ -34,6 +34,7 @@ export const SITE_PAGES: readonly SitePage[] = [
   { path: '/timeline', label: 'Timeline', nav: 'Timeline', description: 'The family\u2019s stories and dated events, in order.', image: 'timeline' },
   { path: '/places', label: 'Places', nav: 'Places', description: 'A map of the places the family is tied to.', image: 'places' },
   { path: '/summary', label: 'Summary', nav: 'Summary', description: 'The written history of the family, to read or keep as a PDF.', image: 'summary' },
+  { path: '/glossary', label: 'Glossary', nav: 'Glossary', description: 'The old words, trades and records the family history mentions, and how to say the names.', image: 'glossary' },
   { path: '/tasks', label: 'Research tasks', nav: 'Tasks', description: 'The research still to do: records to find and questions to answer.', image: 'tasks' },
   { path: '/updates', label: 'Updates', description: 'What has been added and what has been corrected, newest first.', image: 'updates' },
   { path: '/search', label: 'Search', description: 'Find a name, a place or a word anywhere in the family history.', image: 'search' }
