@@ -9,6 +9,7 @@
         class="panzoom"
         role="group"
         aria-label="Fan chart of ancestors"
+        :style="gaps"
       >
         <defs>
           <!-- An unproven person's wedge is hatched in their line's color. -->
@@ -129,8 +130,13 @@
             </text>
           </g>
 
-          <!-- The wedge the keyboard is on, ringed. Drawn after all of them: a wedge's own outline
-               would lie half under its neighbours'. -->
+          <!-- The person whose panel is open, ringed, and the wedge the keyboard is on. Drawn after
+               all of them: a wedge's own outline would lie half under its neighbours'. -->
+          <path
+            v-if="selected"
+            class="sel-ring"
+            :d="selected"
+          />
           <path
             v-if="focused"
             class="focus-ring"
@@ -369,6 +375,19 @@ const deep = computed(() => {
   return Math.max(...gens) - Math.min(...gens) > FAN_PHONE_DEPTH
 })
 
+/**
+ * The gaps between the wedges, in the chart's units. From far out they are what they always were;
+ * closer in they stop growing with the picture and keep their width on the screen, so a sliver of
+ * the outer rings is not eaten by the gaps on either side of it and its name has the room.
+ */
+const gaps = computed(() => ({
+  '--gap': `${Math.min(2.5, 2.5 * scale.value).toFixed(3)}px`,
+  '--hair': `${Math.min(0.8, scale.value).toFixed(3)}px`
+}))
+
+/** The outline of the wedge whose person is open in the panel, if this fan draws them. */
+const selected = computed(() => fan.value.wedges.find(w => w.p.id === ui.personId.value)?.d ?? '')
+
 /** The lines that go on past the last ring, deepest first: a few, so they never crowd the chart. */
 const further = computed(() => [...fan.value.more].sort((a, b) => b.generations - a.generations).slice(0, 3))
 
@@ -414,14 +433,12 @@ watch([() => ui.fanRoot.value, depth], () => {
 .w .shape {
   fill: color-mix(in oklab, var(--c) var(--m, 44%), var(--color-bg));
   stroke: var(--color-bg);
-  stroke-width: 2.5;
+  stroke-width: var(--gap, 2.5px);
   transition: filter 0.12s;
 }
 .w:hover .shape, .w:focus-visible .shape { filter: brightness(1.08) saturate(1.15); }
-.w.sel .shape { stroke: var(--color-hi); }
 /* A sliver keeps only a hairline between it and the next, or there would be nothing left of it. */
-.w.thin .shape { stroke-width: 0.8; }
-.w.thin.sel .shape { stroke-width: 1.6; }
+.w.thin .shape { stroke-width: var(--hair, 0.8px); }
 
 /* How sure: the better documented, the fuller the color. */
 .st-complete { --m: 60%; }
@@ -440,7 +457,9 @@ watch([() => ui.fanRoot.value, depth], () => {
 .w .nm { font-weight: 600; }
 .w .yr { fill: var(--color-dim); font-weight: 400; }
 
-/* Always the same weight on the screen, however far in or out the chart is. */
+/* Always the same weight on the screen, however far in or out the chart is: a ring in the chart's
+   units is a hairline from far out and, close in, a bar across the name of a sliver. */
+.sel-ring { fill: none; stroke: var(--color-hi); stroke-width: 2px; stroke-linejoin: miter; vector-effect: non-scaling-stroke; pointer-events: none; }
 .focus-ring { fill: none; stroke: var(--color-accent); stroke-width: 3px; stroke-linejoin: round; vector-effect: non-scaling-stroke; pointer-events: none; }
 
 .w.centre .shape { fill: var(--color-hi); stroke: var(--color-bg); }
