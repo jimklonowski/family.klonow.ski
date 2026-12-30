@@ -67,6 +67,9 @@ const { error, refresh } = useFamilyLoad()
 const ui = useFamilyUi()
 const openNotes = useOpenNotes()
 
+// What is open is in the address: a link opens it, Back closes it (useAddress).
+useAddressSync()
+
 const page = useTemplateRef<HTMLElement>('page')
 const { tucked, show: showHeader } = useTuckedHeader(page)
 

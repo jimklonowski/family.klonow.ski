@@ -171,6 +171,36 @@ Most relatives open the site on a phone, and a few things are different there:
   a sideways swipe for the next document.
 - Updates and the research tasks are lists of titles, opened one at a time or all at once.
 
+### Links to things
+
+What a reader has open is in the address, so the browser's Back closes it, a reload keeps it, and a
+link to it can be sent to a relative:
+
+| In the address | What it opens                                  | Where          |
+| -------------- | ---------------------------------------------- | -------------- |
+| `?p=A-12`      | a person's panel                               | any page       |
+| `?doc=…`       | a document in the viewer                       | any page       |
+| `?root=12`     | the fan drawn around that ancestor             | the tree       |
+| `?place=…`     | a place picked on the map                      | the Places page |
+
+- An address is seen by more than the family: it is in the message that carries the link, and in
+  `next=` on the unlock page. So a person is their number in the tree, and a document and a place
+  go by a short hash of their own name (`addressId` in `app/utils/address.ts`), which stays the
+  same from one build of the data to the next and says nothing about them. A file's name or a
+  place's would say a good deal.
+- What is open stays in memory (`useOpened`), because it outlives a move between pages. The
+  functions of `useFamilyUi` that open and close things write the address (`useAddress`); a move
+  to another page takes what is open along; Back, Forward and an arrival by link read the
+  address instead (`useAddressSync`, called once by the layout).
+- Opening a person or a document is a step in the browser's history. Leafing through documents
+  rewrites that one step. Closing goes back a step when the step before is the same page without
+  the thing, and rewrites otherwise (the reader arrived by a link to it).
+- The link button beside Close in a person's panel and in the document viewer, and "Copy link"
+  on a place, copy the short form: the thing's own page with only it open (`addressLink`).
+- A relative without the PIN is sent to the unlock page with the link in `next=`, sees that
+  page's card in a preview (never the thing's), and lands on the thing after the PIN. The unlock
+  page takes its own place in the history, so Back from there leaves the site.
+
 ### How to say a name, and where it comes from
 
 The research folder's `site/say.mjs` lists the hard names, places and old words, each with a guide

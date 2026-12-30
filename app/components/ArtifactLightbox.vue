@@ -23,6 +23,12 @@
           ref="panel"
           class="relative min-h-0 overflow-y-auto border-line bg-raised px-5 pt-5 max-md:border-t md:border-l"
         >
+          <CopyLink
+            :to="addressLink({ artifact: a })"
+            what="this document"
+            bare
+            class="absolute top-3 right-12"
+          />
           <UButton
             icon="i-lucide-x"
             color="neutral"
@@ -31,12 +37,12 @@
             aria-label="Close"
             @click="open = false"
           />
-          <p class="tui-label pr-8">
+          <p class="tui-label pr-18">
             {{ a.kind }}<template v-if="a.year">
               · {{ a.year }}
             </template>
           </p>
-          <h2 class="mt-1.5 pr-8 font-serif text-figure leading-tight font-semibold text-hi">
+          <h2 class="mt-1.5 pr-18 font-serif text-figure leading-tight font-semibold text-hi">
             {{ a.title }}
           </h2>
           <p
@@ -106,7 +112,8 @@
 // One document at full screen: the image, what it is, what to look for in it, and who it is
 // about. Opens from the Artifacts page and from a person's documents. Arrow keys, the buttons and
 // a swipe over the picture step through: from the Artifacts page, through the documents its line
-// and kind left.
+// and kind left. The open document is in the address (useAddress), so Back closes the viewer and
+// the link button beside Close copies a link that opens it.
 const family = useLoadedFamily()
 const ui = useFamilyUi()
 

@@ -52,7 +52,7 @@
           v-if="here"
           type="button"
           class="tui-btn mt-2"
-          @click="ui.artifactIndex.value = here.i"
+          @click="ui.turnToArtifact(here.i)"
         >
           Open it
         </button>
@@ -74,7 +74,7 @@
         v-if="whole"
         type="button"
         class="tui-btn mt-2"
-        @click="ui.artifactIndex.value = whole.i"
+        @click="ui.turnToArtifact(whole.i)"
       >
         See the whole page
       </button>

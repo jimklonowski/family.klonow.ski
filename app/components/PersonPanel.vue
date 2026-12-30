@@ -7,7 +7,7 @@
   >
     <header class="relative flex gap-3.5 px-5 pt-5 pb-3">
       <span class="kin-tint grid size-13 shrink-0 place-items-center font-serif text-head font-semibold text-hi">{{ initials(p) }}</span>
-      <div class="min-w-0 pr-8">
+      <div class="min-w-0 pr-18">
         <h2 class="font-serif text-figure leading-tight font-semibold text-hi">
           {{ p.name }}
         </h2>
@@ -30,6 +30,12 @@
         </p>
         <span class="tui-label kin-border mt-1.5 inline-block border px-1.5 py-px">{{ p.statusLabel }}</span>
       </div>
+      <CopyLink
+        :to="addressLink({ person: p.id })"
+        what="this person"
+        bare
+        class="absolute top-3 right-12"
+      />
       <UButton
         icon="i-lucide-x"
         color="neutral"
@@ -302,9 +308,7 @@ const tasks = computed(() => tasksShown(family.value, { person: p.value.id }))
 
 /** The Tasks page with only this person's tasks, and this panel out of its way. */
 async function showTasks() {
-  const id = p.value.id
-  ui.closePerson()
-  await navigateTo({ path: '/tasks', query: { for: id } })
+  await ui.leaveTo({ path: '/tasks', query: { for: p.value.id } })
 }
 
 const tabs = computed<{ label: string, value: PersonTab, count?: number }[]>(() => (p.value.living

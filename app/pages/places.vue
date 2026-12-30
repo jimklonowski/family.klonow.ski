@@ -51,13 +51,19 @@
       </template>
 
       <template v-else>
-        <button
-          type="button"
-          class="tui-btn"
-          @click="select('')"
-        >
-          ‹ All places
-        </button>
+        <div class="flex flex-wrap gap-1.5">
+          <button
+            type="button"
+            class="tui-btn"
+            @click="select('')"
+          >
+            ‹ All places
+          </button>
+          <CopyLink
+            :to="addressLink({ place: place.id })"
+            what="this place"
+          />
+        </div>
         <h1 class="mt-3 font-serif text-figure leading-tight font-semibold text-hi">
           {{ place.name }}
         </h1>
@@ -146,7 +152,7 @@ const groups = computed(() => {
 const happened = computed(() => (place.value?.events ?? []).map(i => family.value.events[i]).filter((e): e is FamilyEvent => !!e && e.kind !== 'birth' && e.kind !== 'death'))
 
 function select(id: string, fly = false) {
-  ui.placeId.value = id
+  ui.pickPlace(id)
   side.value?.scrollTo({ top: 0 })
   if (id && fly) map.value?.flyTo(id)
 }
