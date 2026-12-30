@@ -52,7 +52,7 @@ export default defineComponent({
       const who = family.value.people[id]
       if (!cards || !who) return h('a', { ...link, role: 'button', tabindex: 0 }, s.text)
       // A mouse resting on the name shows who it is; the click still opens the panel.
-      return h(NotePop, { ...link, peek: true }, { default: () => s.text, card: () => h(PersonCard, { person: who }) })
+      return h(NotePop, { ...link, peek: true }, { default: () => s.text, card: ({ close }: { close: () => void }) => h(PersonCard, { person: who, onOpened: close }) })
     }
 
     /** The words with their card, or the words alone where there is no card to show. */
