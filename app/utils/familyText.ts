@@ -13,6 +13,8 @@ export interface RichSegment {
   /** The id of the note or the place. */
   ref?: string
   money?: OldMoney
+  /** What a **bold** or *emphasis* holds, when it holds a link or `code`: `text` is then its words alone. */
+  parts?: RichSegment[]
 }
 
 /** What a link can point at: the family's data, or as much of it as the caller has. */
@@ -33,6 +35,14 @@ function linked(key: string, text: string, from: RichSource): RichSegment {
   return money ? { kind: 'money', text, money } : { kind: 'text', text }
 }
 
+/** **Bold** or *emphasis*. The names in a bold sentence are still links: without this the page
+ *  prints `[[A-4|Otto]]` as it was typed. */
+function styled(kind: 'bold' | 'em', inner: string, from: RichSource): RichSegment {
+  if (!/\[\[|`/.test(inner)) return { kind, text: inner }
+  const parts = richSegments(inner, from)
+  return { kind, text: parts.map(s => s.text).join(''), parts }
+}
+
 /** One paragraph of the research folder's prose, split into segments. */
 export function richSegments(text: string, from: RichSource): RichSegment[] {
   const out: RichSegment[] = []
@@ -41,8 +51,8 @@ export function richSegments(text: string, from: RichSource): RichSegment[] {
     if (m.index > last) out.push({ kind: 'text', text: text.slice(last, m.index) })
     if (m[1]) out.push({ kind: 'code', text: m[1] })
     else if (m[2] && m[3]) out.push(linked(m[2], m[3], from))
-    else if (m[4]) out.push({ kind: 'bold', text: m[4] })
-    else if (m[5]) out.push({ kind: 'em', text: m[5] })
+    else if (m[4]) out.push(styled('bold', m[4], from))
+    else if (m[5]) out.push(styled('em', m[5], from))
     last = m.index + m[0].length
   }
   if (last < text.length) out.push({ kind: 'text', text: text.slice(last) })
@@ -108,7 +118,7 @@ function cardOf(s: RichSegment): string {
 export function withNotes(paras: RichSegment[][], matcher: NoteMatcher | null, skip: Iterable<string> = []): RichSegment[][] {
   if (!matcher) return paras
   const seen = new Set(skip)
-  for (const p of paras) for (const s of p) if (cardOf(s)) seen.add(cardOf(s))
+  for (const p of paras) for (const s of p) for (const x of [s, ...(s.parts ?? [])]) if (cardOf(x)) seen.add(cardOf(x))
 
   return paras.map(p => p.flatMap((s): RichSegment[] => {
     if (s.kind !== 'text') return [s]

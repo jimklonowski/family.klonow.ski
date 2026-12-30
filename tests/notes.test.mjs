@@ -43,6 +43,21 @@ test('a link names a person, a note, a place or an amount of money', () => {
   ])
 })
 
+test('a name inside bold or emphasis is still a link', () => {
+  const family = familyWithNotes()
+  const otto = { kind: 'person', text: 'Otto', person: 'A-4' }
+  assert.deepEqual(richSegments('**[[A-4|Otto]] was a [[note:cooper|cooper]].** Then *[[A-4|Otto]] left*.', family), [
+    { kind: 'bold', text: 'Otto was a cooper.', parts: [otto, { kind: 'text', text: ' was a ' }, { kind: 'note', text: 'cooper', ref: 'cooper' }, { kind: 'text', text: '.' }] },
+    { kind: 'text', text: ' Then ' },
+    { kind: 'em', text: 'Otto left', parts: [otto, { kind: 'text', text: ' left' }] },
+    { kind: 'text', text: '.' }
+  ])
+  assert.deepEqual(richSegments('**Plain bold**', family), [{ kind: 'bold', text: 'Plain bold' }], 'nothing inside, nothing added')
+  assert.equal(plainText('**[[A-4|Otto]] and [[A-99|Nobody]] married.**', family), 'Otto and Nobody married.', 'no brackets in a preview or the search')
+  // The cooper is linked by hand inside the bold, so the later mention does not open the card again.
+  assert.deepEqual(shown('**A [[note:cooper|barrel man]].** He was a cooper.', family), ['A barrel man. He was a cooper.'])
+})
+
 test('a link to nothing is its words and no more', () => {
   const family = familyWithNotes()
   const plain = text => richSegments(text, family)

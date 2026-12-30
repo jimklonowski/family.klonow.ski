@@ -70,8 +70,10 @@ export default defineComponent({
 
     function segment(s: RichSegment): VNodeChild {
       if (s.kind === 'person' && s.person) return person(s, s.person)
-      if (s.kind === 'bold') return h('strong', { class: 'font-semibold text-hi' }, s.text)
-      if (s.kind === 'em') return h('em', s.text)
+      // A bold or emphasised run that holds links is drawn piece by piece, each link still a link.
+      const inside = s.parts ? s.parts.map(segment) : s.text
+      if (s.kind === 'bold') return h('strong', { class: 'font-semibold text-hi' }, inside)
+      if (s.kind === 'em') return h('em', inside)
       if (s.kind === 'code') return props.copy ? h(CopyCode, { text: s.text }) : h('code', { class: 'font-mono text-small text-hi' }, s.text)
       if (s.kind === 'note' || s.kind === 'place' || s.kind === 'money') return card(s)
       return s.text

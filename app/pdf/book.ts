@@ -6,6 +6,7 @@
 // everything else the site shows: every person, the timeline, the places and the documents.
 // The list of records still to collect is left out of both: it is a to-do list, not a history.
 import { EVENT_KINDS, LINE_IDS, paragraphs, personN, richSegments } from '../utils/familyText.ts'
+import type { RichSegment } from '../utils/familyText.ts'
 import { PDF_FONT, fanFigure, mapFigure } from './figures.ts'
 import { type Palette, PAGE, kinColor, tint } from './palette.ts'
 
@@ -48,14 +49,15 @@ export function bookDefinition({ family, edition, palette, images }: BookInput) 
   const rule = (color: string, weight = 0.6, width = COLUMN): Node => ({ canvas: [{ type: 'line', x1: 0, y1: 0, x2: width, y2: 0, lineWidth: weight, lineColor: color }] })
 
   /** The research folder's prose as runs of text. In the book a person's name goes to their entry. */
-  function runs(text: string): Node[] {
-    return richSegments(text, family).map((s): Node => {
-      if (s.kind === 'bold') return { text: s.text, bold: true, color: palette.ink }
-      if (s.kind === 'em') return { text: s.text, italics: true }
-      if (s.kind === 'person' && whole) return { text: s.text, linkToDestination: `person-${s.person}` }
-      return s.text
-    })
+  function run(s: RichSegment): Node {
+    // A bold run that holds names: each name keeps its link, and the run's style covers them all.
+    const inside = s.parts ? s.parts.map(run) : s.text
+    if (s.kind === 'bold') return { text: inside, bold: true, color: palette.ink }
+    if (s.kind === 'em') return { text: inside, italics: true }
+    if (s.kind === 'person' && whole) return { text: s.text, linkToDestination: `person-${s.person}` }
+    return s.text
   }
+  const runs = (text: string): Node[] => richSegments(text, family).map(run)
   const prose = (text: string, style = 'body'): Node[] => paragraphs(text).map(p => ({ text: runs(p), style }))
 
   const named = (ids: readonly string[]) => ids.map(id => people[id]).filter((p): p is Person => !!p)
