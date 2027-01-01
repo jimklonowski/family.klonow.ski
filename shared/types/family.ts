@@ -372,6 +372,11 @@ export interface Sibling {
 }
 
 export interface Family {
+  /**
+   * Which shape of the file this is: checked on load against the one this build reads
+   * (shared/utils/dataVersion.ts). Absent from data built before there was a number, which is 1.
+   */
+  version?: number
   title: string
   subtitle: string
   updated: string

@@ -2,6 +2,10 @@
 // layout (useFamilyLoad), and kept in one place that every component reads (useFamily). It never
 // enters server-rendered HTML or the page's payload: nothing here runs on the server.
 //
+// What arrives is checked before anything reads it (shared/utils/dataVersion.ts): a file of
+// another version than this build reads, or one that is not whole, is never handed to the pages.
+// The layout says so instead.
+//
 // One asks and the rest read, on purpose. A component must never fetch the data itself: when each
 // of them held a `useFetch` of its own, a page of a thousand components sent a thousand requests,
 // each cancelling the one before.
@@ -23,18 +27,23 @@ let loading: Promise<void> | undefined
 
 /**
  * Fetches the data when the caller is mounted, unless this visit already has it. For the layout,
- * which is the one place that asks: `error` is why the last try failed, `refresh` tries again.
+ * which is the one place that asks: `error` is why the last try failed, `trouble` is a file
+ * that came but cannot be read (another version, or not whole), `refresh` tries again.
  */
 export function useFamilyLoad() {
   const fetched = useFamilyFetched()
   const error = useState<unknown>('family-error', () => shallowRef(null))
+  const trouble = useState<DataTrouble | null>('family-trouble', () => shallowRef(null))
 
   function load(): Promise<void> {
     if (!import.meta.client) return Promise.resolve()
     error.value = null
-    loading ??= $fetch<Family>('/api/family')
-      .then((family) => {
-        fetched.value = family
+    trouble.value = null
+    loading ??= $fetch<unknown>('/api/family')
+      .then((raw) => {
+        trouble.value = dataTrouble(raw)
+        if (trouble.value) console.warn(trouble.value.hint)
+        else fetched.value = raw as Family
       })
       .catch((reason: unknown) => {
         error.value = reason
@@ -50,7 +59,7 @@ export function useFamilyLoad() {
     if (!fetched.value) load()
   })
 
-  return { error, refresh: load }
+  return { error, trouble, refresh: load }
 }
 
 /** The family's data as the chosen sibling reads it; undefined until it has loaded. Reads only. */

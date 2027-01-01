@@ -33,9 +33,27 @@
         ref="page"
         class="min-h-0 min-w-0 flex-1 overflow-y-auto"
       >
+        <!-- A file of another version than this build reads, or one that is not whole
+             (shared/utils/dataVersion.ts): said plainly, and no page is drawn from it. -->
+        <TuiDataState
+          v-if="!family && trouble && !error"
+          empty
+          :empty-title="trouble.title"
+          :empty-description="trouble.text"
+        >
+          <template #actions>
+            <button
+              type="button"
+              class="tui-btn tui-btn-accent"
+              @click="tryAgain()"
+            >
+              ⟳ TRY AGAIN
+            </button>
+          </template>
+        </TuiDataState>
         <!-- The data is fetched in the browser (useFamilyLoad), so the first paint has none yet. -->
         <TuiDataState
-          v-if="!family"
+          v-else-if="!family"
           :error="error"
           :pending="!error"
           @retry="refresh()"
@@ -63,7 +81,13 @@ const NAV = SITE_PAGES.flatMap(p => (p.nav ? [{ label: p.nav, to: p.path }] : []
 
 // The one place that asks for the family's data; everything else reads it (useFamily).
 const { data: family } = useFamily()
-const { error, refresh } = useFamilyLoad()
+const { error, trouble, refresh } = useFamilyLoad()
+
+// A site that is behind its data needs the new pages, not the same file again.
+function tryAgain() {
+  if (trouble.value?.again === 'reload') window.location.reload()
+  else refresh()
+}
 const ui = useFamilyUi()
 const openNotes = useOpenNotes()
 

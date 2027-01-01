@@ -27,6 +27,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, extname, join, resolve } from 'node:path'
+import { DATA_VERSION, dataVersionOf } from '../shared/utils/dataVersion.ts'
 
 const BUCKET = 'family-klonow-ski-content'
 // Outside evidence/ and not family.json, so no route serves it.
@@ -59,8 +60,20 @@ if (!existsSync(dataFile)) {
   process.exit(1)
 }
 
-/** The images family.json names: nothing else in the evidence folder is uploaded. */
 const family = JSON.parse(readFileSync(dataFile, 'utf8'))
+
+// The site checks the file's version when it loads it (shared/utils/dataVersion.ts) and shows
+// nothing from one it does not read. A file this checkout could not read is not pushed.
+const version = dataVersionOf(family)
+if (version !== DATA_VERSION) {
+  console.error(`${dataFile} is version ${version ?? 'unknown'}, and this checkout of the site reads version ${DATA_VERSION}.\n${
+    version !== null && version > DATA_VERSION
+      ? 'The site is behind the research folder: update this repository first.'
+      : `The file is behind the site: run \`node site/build.mjs\` in ${source} again (its DATA_VERSION should say ${DATA_VERSION}).`}`)
+  process.exit(1)
+}
+
+/** The images family.json names: nothing else in the evidence folder is uploaded. */
 const images = []
 const missing = []
 const thumbNames = new Set()

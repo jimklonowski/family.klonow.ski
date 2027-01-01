@@ -110,6 +110,30 @@ record, the format in the README beside them) are folded under its caption in th
 (`ArtifactTranscript`), with a translation where the record is not in English, and the search reads
 them. `node site/transcripts.mjs` there checks them and lists the documents that have none.
 
+### The file's version
+
+The file and the site are made and sent apart, so one can be ahead of the other: a file of a new
+shape under a site not yet deployed, or the other way round. So the file says which shape it is
+(`version`, from `DATA_VERSION` in the research build) and the site says which it reads
+(`DATA_VERSION` in `shared/utils/dataVersion.ts`). The layout checks the file when it arrives
+(`useFamilyLoad`), before any page reads it:
+
+| The file is | The reader sees | To put it right |
+| --- | --- | --- |
+| the version the site reads | the site | |
+| a later version | "The site is being updated" | deploy the site |
+| an earlier version | "The site is being updated" | build the data again, push the content |
+| not whole (a part missing, or not data at all) | "The family tree did not arrive whole" | build the data again, push the content |
+
+The message gives the two numbers, and the browser's console says which half is behind. A file
+from before there was a number is read as version 1. `pnpm content:push:*` makes the same
+check first and uploads nothing from a file this checkout could not read.
+
+Raise the number, in both places in the one change, when one side could no longer read the
+other's file: a field renamed, taken away, or changed in kind. A new field the site can do without
+(most of them so far) needs no new number. After raising it, push the content and deploy one after
+the other; in between, the site says it is being updated.
+
 ### Cards over the prose
 
 A word in a story, an event or a document's caption can have a card behind it: rest the mouse on
